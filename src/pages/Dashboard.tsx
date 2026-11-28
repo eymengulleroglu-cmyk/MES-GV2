@@ -1,14 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { store } from "../data/store";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, Legend } from "recharts";
 import { CheckCircle2, Package, Clock, AlertTriangle, Settings, GripVertical, Trash2, Plus, Play } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 
-function minutesBetween(a: string, b: string | null) {
-  const end = b ? new Date(b).getTime() : Date.now();
+// Recharts yalnızca grafikler görünürken yüklenir; ilk paket küçük kalır.
+const DashboardChart = lazy(() => import("../components/DashboardCharts"));
+
+function minutesBetween(a: string, b: string | null, nowMs: number) {
+  const end = b ? new Date(b).getTime() : nowMs;
   return Math.max(0, Math.round((end - new Date(a).getTime()) / 60000));
 }
+
+type DateRange = "all" | "today" | "7d" | "30d";
+const RANGE_OPTIONS: { value: DateRange; label: string }[] = [
+  { value: "all", label: "Tümü" },
+  { value: "today", label: "Bugün" },
+  { value: "7d", label: "Son 7 gün" },
+  { value: "30d", label: "Son 30 gün" },
+];
 
 type WidgetSize = "sm" | "md" | "lg";
 interface WidgetInstance { id: string; size: WidgetSize }
@@ -44,11 +54,19 @@ const DEFAULT_LAYOUT: WidgetInstance[] = [
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { data: workOrders = [] } = useQuery({ queryKey: ["workOrders"], queryFn: () => store.getWorkOrders() });
-  const { data: workCenters = [] } = useQuery({ queryKey: ["workCenters"], queryFn: () => store.getWorkCenters() });
-  const { data: downtimes = [] } = useQuery({ queryKey: ["downtimes"], queryFn: () => store.getDowntimes() });
-  const { data: scraps = [] } = useQuery({ queryKey: ["scraps"], queryFn: () => store.getScraps() });
+  const ordersQuery = useQuery({ queryKey: ["workOrders"], queryFn: () => store.getWorkOrders() });
+  const centersQuery = useQuery({ queryKey: ["workCenters"], queryFn: () => store.getWorkCenters() });
+  const downtimeQuery = useQuery({ queryKey: ["downtimes"], queryFn: () => store.getDowntimes() });
+  const scrapQuery = useQuery({ queryKey: ["scraps"], queryFn: () => store.getScraps() });
+  const workOrdersData = ordersQuery.data;
+  const centersData = centersQuery.data;
+  const downtimeData = downtimeQuery.data;
+  const scrapData = scrapQuery.data;
+  const workCenters = centersData ?? [];
 
+  const [referenceDate] = useState(() => new Date());
+  const nowMs = referenceDate.getTime();
+  const [range, setRange] = useState<DateRange>("all");
   const [editMode, setEditMode] = useState(false);
   const [layout, setLayout] = useState<WidgetInstance[]>(() => {
     try {
@@ -62,39 +80,74 @@ export default function Dashboard() {
     localStorage.setItem("mesg-dashboard-layout", JSON.stringify(layout));
   }, [layout]);
 
-  const totalProduced = workOrders.reduce((s, w) => s + w.producedQty, 0);
-  const completed = workOrders.filter((w) => w.status === "Tamamlandı").length;
-  const totalDowntimeMin = downtimes.reduce((s, d) => s + minutesBetween(d.startedAt, d.endedAt), 0);
-  const totalScrap = scraps.reduce((s, r) => s + r.qty, 0);
+  const rangeStart = useMemo(() => {
+    if (range === "all") return -Infinity;
+    const days = range === "today" ? 0 : range === "7d" ? 7 : 30;
+    const start = new Date(nowMs);
+    start.setHours(0, 0, 0, 0);
+    if (days > 0) start.setDate(start.getDate() - (days - 1));
+    return start.getTime();
+  }, [range, nowMs]);
+
+  const filtered = useMemo(() => {
+    const inRange = (value?: string | null) => {
+      if (!value) return false;
+      if (range === "all") return true;
+      const t = new Date(value).getTime();
+      return Number.isFinite(t) && t >= rangeStart && t <= nowMs;
+    };
+    return {
+      orders: (workOrdersData ?? []).filter((w) => inRange(w.createdAt)),
+      downtimes: (downtimeData ?? []).filter((d) => inRange(d.startedAt)),
+      scraps: (scrapData ?? []).filter((s) => inRange(s.createdAt)),
+    };
+  }, [workOrdersData, downtimeData, scrapData, range, rangeStart, nowMs]);
+
+  const isLoading = ordersQuery.isPending || centersQuery.isPending || downtimeQuery.isPending || scrapQuery.isPending;
+  const isError = ordersQuery.isError || centersQuery.isError || downtimeQuery.isError || scrapQuery.isError;
+  const retry = () => {
+    void ordersQuery.refetch();
+    void centersQuery.refetch();
+    void downtimeQuery.refetch();
+    void scrapQuery.refetch();
+  };
+
+  const totalProduced = filtered.orders.reduce((s, w) => s + w.producedQty, 0);
+  const completed = filtered.orders.filter((w) => w.status === "Tamamlandı").length;
+  const totalDowntimeMin = filtered.downtimes.reduce((s, d) => s + minutesBetween(d.startedAt, d.endedAt, nowMs), 0);
+  const totalScrap = filtered.scraps.reduce((s, r) => s + r.qty, 0);
   const scrapRate = totalProduced + totalScrap > 0 ? (totalScrap / (totalProduced + totalScrap)) * 100 : 0;
+  const hasData = filtered.orders.length > 0 || filtered.downtimes.length > 0 || filtered.scraps.length > 0;
 
   const chartData = workCenters.map((wc) => ({
     name: wc.code,
-    adet: workOrders.filter((w) => w.workCenterId === wc.id).reduce((s, w) => s + w.producedQty, 0),
+    adet: filtered.orders.filter((w) => w.workCenterId === wc.id).reduce((s, w) => s + w.producedQty, 0),
   }));
 
-  const readRows = (key: string): any[] => {
-    try { const raw = localStorage.getItem(key); if (raw) return JSON.parse(raw); } catch { /* yoksay */ }
+  const oeeRows = useMemo(() => {
+    try {
+      const raw = localStorage.getItem("mesg-mod-v8-oee");
+      return raw ? JSON.parse(raw) as any[] : [];
+    } catch { /* yoksay */ }
     return [];
-  };
-  const oeeRows = readRows("mesg-mod-v8-oee");
+  }, []);
 
-  const downtimeByReason = (() => {
+  const downtimeByReason = useMemo(() => {
     const map = new Map<string, number>();
-    for (const d of downtimes) {
-      const end = d.endedAt ? new Date(d.endedAt).getTime() : Date.now();
+    for (const d of filtered.downtimes) {
+      const end = d.endedAt ? new Date(d.endedAt).getTime() : nowMs;
       const mins = Math.max(1, Math.round((end - new Date(d.startedAt).getTime()) / 60000));
       map.set(d.reason, (map.get(d.reason) ?? 0) + mins);
     }
     return [...map].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 6);
-  })();
+  }, [filtered.downtimes, nowMs]);
 
-  const recent = [...downtimes.slice(0, 3), ...scraps.slice(0, 3)]
+  const recent = useMemo(() => [...filtered.downtimes.slice(0, 3), ...filtered.scraps.slice(0, 3)]
     .sort((a, b) => ("startedAt" in a ? a.startedAt : a.createdAt).localeCompare("startedAt" in b ? b.startedAt : b.createdAt))
     .reverse()
-    .slice(0, 5);
+    .slice(0, 5), [filtered.downtimes, filtered.scraps]);
 
-  const openOrders = workOrders.filter((w) => w.status === "Planlandı" || w.status === "Üretimde").length;
+  const openOrders = filtered.orders.filter((w) => w.status === "Planlandı" || w.status === "Üretimde").length;
   const kpiValue: Record<string, string> = {
     "kpi-produced": totalProduced.toLocaleString("tr-TR"),
     "kpi-completed": completed.toString(),
@@ -141,6 +194,14 @@ export default function Dashboard() {
   const renderWidget = (w: WidgetInstance) => {
     const cat = CATALOG.find((c) => c.id === w.id);
     if (!cat) return null;
+    const chartEmpty = (message: string) => (
+      <div className="h-64 flex items-center justify-center text-sm text-muted text-center px-4">{message}</div>
+    );
+    const chart = (kind: "produced" | "status" | "oee" | "downtime", data: any[]) => (
+      <Suspense fallback={chartEmpty("Grafik yükleniyor…")}>
+        <DashboardChart kind={kind} data={data} />
+      </Suspense>
+    );
     switch (w.id) {
       case "kpi-produced":
       case "kpi-completed":
@@ -161,28 +222,7 @@ export default function Dashboard() {
         return (
           <div className="card p-4 h-full">
             <h2 className="text-base font-semibold mb-3">{cat.title}</h2>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 8, right: 8, left: -12, bottom: 4 }}>
-                  <defs>
-                    <linearGradient id="prodGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.95} />
-                      <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.35} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="name" stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    cursor={{ fill: "var(--surface-2)" }}
-                    contentStyle={{ backgroundColor: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: "12px", boxShadow: "0 8px 24px rgba(0,0,0,0.15)" }}
-                    itemStyle={{ color: "var(--text)" }}
-                    labelStyle={{ color: "var(--accent)", fontWeight: 600 }}
-                  />
-                  <Bar dataKey="adet" name="Üretilen" fill="url(#prodGrad)" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            {chartData.every((d) => d.adet === 0) ? chartEmpty("Seçili aralıkta üretim verisi yok.") : chart("produced", chartData)}
           </div>
         );
       case "recent-activity":
@@ -213,7 +253,10 @@ export default function Dashboard() {
                   <tr><th className="text-left p-2">Emir</th><th className="text-left p-2">Ürün</th><th className="text-left p-2">Durum</th><th className="text-left p-2">İlerleme</th></tr>
                 </thead>
                 <tbody>
-                  {workOrders.slice(0, 8).map((w) => {
+                  {filtered.orders.length === 0 && (
+                    <tr><td colSpan={4} className="p-3 text-center text-muted">Seçili aralıkta iş emri yok.</td></tr>
+                  )}
+                  {filtered.orders.slice(0, 8).map((w) => {
                     const pct = w.targetQty > 0 ? Math.round((w.producedQty / w.targetQty) * 100) : 0;
                     return (
                       <tr key={w.id} className="border-t" style={{ borderColor: "var(--border)" }}>
@@ -232,23 +275,12 @@ export default function Dashboard() {
       case "chart-status": {
         const statusCounts = ["Planlandı", "Üretimde", "Tamamlandı", "İptal"].map((s) => ({
           name: s,
-          adet: workOrders.filter((w) => w.status === s).length,
+          adet: filtered.orders.filter((w) => w.status === s).length,
         })).filter((x) => x.adet > 0);
-        const colors = ["#94a3b8", "#84cc16", "#22c55e", "#ef4444"];
         return (
           <div className="card p-4 h-full">
             <h2 className="text-base font-semibold mb-3">{cat.title}</h2>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={statusCounts} dataKey="adet" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={3} stroke="none">
-                    {statusCounts.map((_, i) => <Cell key={i} fill={colors[i % colors.length]} />)}
-                  </Pie>
-                  <Tooltip contentStyle={{ backgroundColor: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: "12px" }} />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: "var(--text-muted)" }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            {statusCounts.length === 0 ? chartEmpty("Seçili aralıkta emir yok.") : chart("status", statusCounts)}
           </div>
         );
       }
@@ -257,19 +289,7 @@ export default function Dashboard() {
         return (
           <div className="card p-4 h-full">
             <h2 className="text-base font-semibold mb-3">{cat.title}</h2>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="machine" stroke="var(--text-muted)" fontSize={10} tickLine={false} axisLine={false} />
-                  <YAxis domain={[0, 100]} stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} unit="%" />
-                  <Tooltip contentStyle={{ backgroundColor: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: "12px" }} formatter={(v: any) => [`%${v}`, "OEE"]} />
-                  <Bar dataKey="oee" name="OEE" radius={[6, 6, 0, 0]}>
-                    {data.map((d, i) => <Cell key={i} fill={d.oee >= 75 ? "#22c55e" : d.oee >= 60 ? "#eab308" : "#ef4444"} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            {data.length === 0 ? chartEmpty("OEE kaydı yok.") : chart("oee", data)}
           </div>
         );
       }
@@ -277,19 +297,7 @@ export default function Dashboard() {
         return (
           <div className="card p-4 h-full">
             <h2 className="text-base font-semibold mb-3">{cat.title}</h2>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={downtimeByReason} layout="vertical" margin={{ top: 8, right: 8, left: 70, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
-                  <XAxis type="number" stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis type="category" dataKey="name" stroke="var(--text-muted)" fontSize={10} tickLine={false} axisLine={false} width={130} />
-                  <Tooltip contentStyle={{ backgroundColor: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)", borderRadius: "12px" }} formatter={(v: any) => [`${v} dk`, "Süre"]} />
-                  <Bar dataKey="value" name="Dakika" radius={[0, 6, 6, 0]}>
-                    {downtimeByReason.map((_, i) => <Cell key={i} fill={i === 0 ? "#ef4444" : "#f59e0b"} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            {downtimeByReason.length === 0 ? chartEmpty("Seçili aralıkta duruş kaydı yok.") : chart("downtime", downtimeByReason)}
           </div>
         );
       }
@@ -298,13 +306,13 @@ export default function Dashboard() {
           <div className="card p-4 h-full">
             <h2 className="text-base font-semibold mb-3">{cat.title}</h2>
             <ul className="space-y-2">
-              {downtimes.slice(0, 5).map((d) => (
+              {filtered.downtimes.slice(0, 5).map((d) => (
                 <li key={d.id} className="flex items-center justify-between text-sm border-b pb-2" style={{ borderColor: "var(--border)" }}>
                   <span>{d.reason}</span>
-                  <span className="text-muted text-xs">{Math.round((d.endedAt ? new Date(d.endedAt).getTime() - new Date(d.startedAt).getTime() : Date.now() - new Date(d.startedAt).getTime()) / 60000)} dk</span>
+                  <span className="text-muted text-xs">{minutesBetween(d.startedAt, d.endedAt, nowMs)} dk</span>
                 </li>
               ))}
-              {downtimes.length === 0 && <li className="text-muted text-sm">Kayıt yok</li>}
+              {filtered.downtimes.length === 0 && <li className="text-muted text-sm">Seçili aralıkta kayıt yok</li>}
             </ul>
           </div>
         );
@@ -313,13 +321,13 @@ export default function Dashboard() {
           <div className="card p-4 h-full">
             <h2 className="text-base font-semibold mb-3">{cat.title}</h2>
             <ul className="space-y-2">
-              {scraps.slice(0, 5).map((s) => (
+              {filtered.scraps.slice(0, 5).map((s) => (
                 <li key={s.id} className="flex items-center justify-between text-sm border-b pb-2" style={{ borderColor: "var(--border)" }}>
                   <span>{s.reason}</span>
                   <span className="text-muted text-xs">{s.qty} adet</span>
                 </li>
               ))}
-              {scraps.length === 0 && <li className="text-muted text-sm">Kayıt yok</li>}
+              {filtered.scraps.length === 0 && <li className="text-muted text-sm">Seçili aralıkta kayıt yok</li>}
             </ul>
           </div>
         );
@@ -347,9 +355,22 @@ export default function Dashboard() {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h1 className="text-2xl font-bold">Pano</h1>
-          <p className="text-muted text-sm">Özelleştirilebilir üretim panosu · Veri: tarayıcı depolaması (demo) · Son güncelleme: {new Date().toLocaleTimeString("tr-TR")}</p>
+          <p className="text-muted text-sm">Özelleştirilebilir üretim panosu · Veri: tarayıcı depolaması (demo) · Son güncelleme: {referenceDate.toLocaleTimeString("tr-TR")}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap items-center">
+          <div className="flex items-center gap-1 rounded-lg p-1" style={{ backgroundColor: "var(--surface-2)" }} role="group" aria-label="Pano tarih aralığı">
+            {RANGE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setRange(option.value)}
+                aria-pressed={range === option.value}
+                className={`btn-ghost !px-2.5 !py-1 text-xs ${range === option.value ? "!text-[var(--accent)] font-semibold" : ""}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
           <button onClick={() => navigate("/simulasyon")} className="btn-primary">
             <Play size={16} /> Üretime Başla
           </button>
@@ -358,6 +379,21 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+
+      {isLoading && (
+        <div className="card p-4 text-sm text-muted" role="status" aria-live="polite">Pano verileri yükleniyor…</div>
+      )}
+      {!isLoading && isError && (
+        <div className="card p-4 flex items-center justify-between flex-wrap gap-2" role="alert">
+          <span className="text-sm">Pano verileri yüklenemedi. Tarayıcı depolaması kontrol edilemedi.</span>
+          <button type="button" onClick={retry} className="btn-ghost !px-3 !py-1.5 text-xs">Yeniden dene</button>
+        </div>
+      )}
+      {!isLoading && !isError && !hasData && (
+        <div className="card p-4 text-sm text-muted" role="status">
+          Seçili tarih aralığında kayıt yok. “Tümü” aralığını deneyin veya üretim simülasyonunu başlatın.
+        </div>
+      )}
 
       {editMode && (
         <div className="card p-4 space-y-3">

@@ -8,12 +8,12 @@ export function isApiMode(): boolean {
 
 export async function apiFetch(path: string, init?: RequestInit): Promise<any> {
   if (!API_BASE) throw new Error("API modu kapalı (VITE_API_URL tanımlı değil).");
-  const token = localStorage.getItem("mesg-auth-token");
+  // Oturum httpOnly cookie ile taşınır; token JS tarafından okunmaz/localStorage'a yazılmaz.
   const res = await fetch(API_BASE + path, {
     ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      ...(token ? { Authorization: "Bearer " + token } : {}),
       ...(init?.headers ?? {}),
     },
   });

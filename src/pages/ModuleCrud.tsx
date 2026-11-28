@@ -102,6 +102,7 @@ function isDateKey(key: string) {
 }
 
 type SortDir = "asc" | "desc";
+const PAGE_SIZE = 10;
 
 /** Sayıları Türkçe biçimde göster (2.000 / 78,5) */
 function fmt(v: any): string {
@@ -177,6 +178,7 @@ export default function ModuleCrud({ moduleKey }: { moduleKey: string }) {
   const [form, setForm] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [pendingDelete, setPendingDelete] = useState<any | null>(null);
 
   useEffect(() => {
@@ -188,6 +190,8 @@ export default function ModuleCrud({ moduleKey }: { moduleKey: string }) {
     setEditing(null);
     setForm({});
     setOpenCreate(false);
+    setSearch("");
+    setPage(1);
   }, [moduleKey, storageKey, cfg]);
 
   // Simülasyon çalışırken bu modülün satırları canlı güncellensin
@@ -221,6 +225,10 @@ export default function ModuleCrud({ moduleKey }: { moduleKey: string }) {
     const cmp = typeof va === "number" ? va - (vb as number) : String(va).localeCompare(String(vb), "tr");
     return sortDir === "asc" ? cmp : -cmp;
   });
+
+  const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const currentPage = Math.min(Math.max(1, page), pageCount);
+  const pageRows = sorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const validateForm = () => {
     for (const c of cfg.columns) {
@@ -306,7 +314,7 @@ export default function ModuleCrud({ moduleKey }: { moduleKey: string }) {
             className="input !w-48 !py-1.5 text-xs"
             placeholder="Ara..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             aria-label="Tablo arama"
           />
           <button onClick={() => setView("table")} className="btn-ghost !px-3 !py-1.5 text-xs" style={view === "table" ? { backgroundColor: "var(--accent)", color: "var(--accent-foreground)" } : {}}>Tablo</button>
@@ -445,7 +453,7 @@ export default function ModuleCrud({ moduleKey }: { moduleKey: string }) {
                 </tr>
               </thead>
               <tbody>
-                {sorted.map((r, i) => (
+                {pageRows.map((r, i) => (
                   <tr key={i} className="border-t hover:bg-[var(--surface-2)] transition" style={{ borderColor: "var(--border)" }}>
                     {cfg.columns.map((c) => (
                       <td key={c.key} className="p-3">
@@ -474,7 +482,7 @@ export default function ModuleCrud({ moduleKey }: { moduleKey: string }) {
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {sorted.map((r, i) => (
+          {pageRows.map((r, i) => (
             <div key={i} className="card p-4 hover:shadow-glow transition transform hover:-translate-y-1 cursor-pointer" onClick={() => setDetail(r)}>
               {cfg.columns.map((c) => (
                 <div key={c.key} className="flex justify-between border-b py-1 text-sm" style={{ borderColor: "var(--border)" }}>
@@ -492,7 +500,19 @@ export default function ModuleCrud({ moduleKey }: { moduleKey: string }) {
               </div>
             </div>
           ))}
-          {sorted.length === 0 && <div className="text-muted">Kayıt yok</div>}
+          {sorted.length === 0 && <div className="text-muted">{search ? "Sonuç bulunamadı" : "Kayıt yok"}</div>}
+        </div>
+      )}
+
+      {sorted.length > PAGE_SIZE && (
+        <div className="flex items-center justify-between flex-wrap gap-2 card p-3" role="group" aria-label="Sayfalama">
+          <span className="text-xs text-muted">
+            {sorted.length} kayıttan {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, sorted.length)} arası · Sayfa {currentPage}/{pageCount}
+          </span>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="btn-ghost !px-3 !py-1.5 text-xs">Önceki</button>
+            <button type="button" onClick={() => setPage(Math.min(pageCount, currentPage + 1))} disabled={currentPage === pageCount} className="btn-ghost !px-3 !py-1.5 text-xs">Sonraki</button>
+          </div>
         </div>
       )}
 

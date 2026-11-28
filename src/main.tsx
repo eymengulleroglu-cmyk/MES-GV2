@@ -8,21 +8,24 @@ import { Routes, Route } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 
 import WorkOrders from "./pages/WorkOrders";
-import WorkOrderDetail from "./pages/WorkOrderDetail";
 import WorkCenters from "./pages/WorkCenters";
-import WorkCenterDetail from "./pages/WorkCenterDetail";
 import DowntimeScrap from "./pages/DowntimeScrap";
-import Settings from "./pages/Settings";
-import KullanimTalimati from "./pages/KullanimTalimati";
-import ModulePage from "./pages/ModulePage";
 import ModuleCrud from "./pages/ModuleCrud";
-import Simulasyon from "./pages/Simulasyon";
-import NotFound from "./pages/NotFound";
-import Andon from "./pages/Andon";
-import AlarmMerkezi from "./pages/AlarmMerkezi";
-import Planlama from "./pages/Planlama";
-import KayipAnalizi from "./pages/KayipAnalizi";
-import IzlenebilirlikSorgu from "./pages/IzlenebilirlikSorgu";
+import {
+  AlarmMerkezi,
+  Andon,
+  IzlenebilirlikSorgu,
+  KayipAnalizi,
+  KullanimTalimati,
+  ModulePage,
+  NotFound,
+  Planlama,
+  Settings,
+  Simulasyon,
+  WorkCenterDetail,
+  WorkOrderDetail,
+  Deferred,
+} from "./pages/deferred";
 import SimBridge from "./components/SimBridge";
 import { startSync } from "./data/sync";
 import { queryClient } from "./data/queryClient";
@@ -40,19 +43,19 @@ createRoot(document.getElementById("root")!).render(
           <Routes>
             <Route element={<AppShell />}>
               <Route index element={<Dashboard />} />
-              <Route path="simulasyon" element={<Simulasyon />} />
-              <Route path="planlama" element={<Planlama />} />
-              <Route path="andon" element={<Andon />} />
-              <Route path="alarmlar" element={<AlarmMerkezi />} />
+              <Route path="simulasyon" element={<Deferred><Simulasyon /></Deferred>} />
+              <Route path="planlama" element={<Deferred><Planlama /></Deferred>} />
+              <Route path="andon" element={<Deferred><Andon /></Deferred>} />
+              <Route path="alarmlar" element={<Deferred><AlarmMerkezi /></Deferred>} />
               <Route path="emirler" element={<WorkOrders />} />
-              <Route path="emirler/:id" element={<WorkOrderDetail />} />
+              <Route path="emirler/:id" element={<Deferred><WorkOrderDetail /></Deferred>} />
               <Route path="is-merkezleri" element={<WorkCenters />} />
-              <Route path="is-merkezleri/:id" element={<WorkCenterDetail />} />
+              <Route path="is-merkezleri/:id" element={<Deferred><WorkCenterDetail /></Deferred>} />
               <Route path="durus-fire" element={<DowntimeScrap />} />
-              <Route path="ayarlar" element={<Settings />} />
-              <Route path="kullanim-talimati" element={<KullanimTalimati />} />
+              <Route path="ayarlar" element={<Deferred><Settings /></Deferred>} />
+              <Route path="kullanim-talimati" element={<Deferred><KullanimTalimati /></Deferred>} />
 
-              <Route path="modul/:key" element={<ModulePage />} />
+              <Route path="modul/:key" element={<Deferred><ModulePage /></Deferred>} />
 
               <Route path="siparisler" element={<ModuleCrud moduleKey="siparisler" />} />
               <Route path="urunler" element={<ModuleCrud moduleKey="urunler" />} />
@@ -78,9 +81,9 @@ createRoot(document.getElementById("root")!).render(
 
               <Route path="izlenebilirlik/lot" element={<ModuleCrud moduleKey="lot-takibi" />} />
               <Route path="izlenebilirlik/seri-no" element={<ModuleCrud moduleKey="seri-no" />} />
-              <Route path="izlenebilirlik/sorgu" element={<IzlenebilirlikSorgu />} />
+              <Route path="izlenebilirlik/sorgu" element={<Deferred><IzlenebilirlikSorgu /></Deferred>} />
 
-              <Route path="raporlar/kayip-analizi" element={<KayipAnalizi />} />
+              <Route path="raporlar/kayip-analizi" element={<Deferred><KayipAnalizi /></Deferred>} />
 
               <Route path="raporlar/uretim" element={<ModuleCrud moduleKey="rapor-uretim" />} />
               <Route path="raporlar/verimlilik" element={<ModuleCrud moduleKey="rapor-verimlilik" />} />
@@ -91,8 +94,8 @@ createRoot(document.getElementById("root")!).render(
               <Route path="yonetim/denetim-kaydi" element={<ModuleCrud moduleKey="denetim-kaydi" />} />
               <Route path="yonetim/musteriler" element={<ModuleCrud moduleKey="musteriler" />} />
               <Route path="yonetim/yetkiler" element={<ModuleCrud moduleKey="yetkiler" />} />
-              <Route path="*" element={<NotFound />} />
-              <Route path="yonetim/ayarlar" element={<Settings />} />
+              <Route path="*" element={<Deferred><NotFound /></Deferred>} />
+              <Route path="yonetim/ayarlar" element={<Deferred><Settings /></Deferred>} />
             </Route>
           </Routes>
         </BrowserRouter>

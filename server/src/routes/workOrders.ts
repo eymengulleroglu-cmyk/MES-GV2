@@ -58,7 +58,8 @@ router.patch("/:id", requireAuth, requireRole("ADMIN", "PLANNER"), async (req, r
   const { tenantId, userId } = (req as any).auth;
   const parsed = UpdateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Geçersiz alanlar", details: parsed.error.flatten() });
-  const existing = await prisma.workOrder.findFirst({ where: { tenantId, id: req.params.id } });
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const existing = await prisma.workOrder.findFirst({ where: { tenantId, id } });
   if (!existing) return res.status(404).json({ error: "Bulunamadı" });
   const data = parsed.data;
   if (data.workCenterId && data.workCenterId !== existing.workCenterId) {
@@ -74,7 +75,8 @@ router.patch("/:id", requireAuth, requireRole("ADMIN", "PLANNER"), async (req, r
 
 router.delete("/:id", requireAuth, requireRole("ADMIN"), async (req, res) => {
   const { tenantId, userId } = (req as any).auth;
-  const existing = await prisma.workOrder.findFirst({ where: { tenantId, id: req.params.id } });
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const existing = await prisma.workOrder.findFirst({ where: { tenantId, id } });
   if (!existing) return res.status(404).json({ error: "Bulunamadı" });
   await prisma.workOrder.delete({ where: { id: existing.id } });
   await prisma.auditLog.create({ data: { tenantId, userId, action: "DELETE", entity: "WorkOrder", entityId: existing.id, before: existing as any } });

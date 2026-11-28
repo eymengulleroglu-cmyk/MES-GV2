@@ -4,7 +4,7 @@ import { Logo } from "../components/Logo";
 import Splash from "../components/Splash";
 import GlobalSearch from "../components/GlobalSearch";
 import { APP_VERSION } from "../version";
-import { Moon, Sun, ChevronDown, ChevronRight } from "lucide-react";
+import { Moon, Sun, ChevronDown, ChevronRight, ChevronLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAlarmCount } from "../data/alarms";
 import { getRole, setRole, ROLE_GROUPS, ROLE_LABELS, type Role } from "../data/roles";
@@ -109,16 +109,24 @@ interface NavSectionsProps {
   openGroups: Record<string, boolean>;
   toggleGroup: (title: string) => void;
   onNavigate?: () => void;
+  compact?: boolean;
 }
 
-function NavSections({ role, alarmCount, openGroups, toggleGroup, onNavigate }: NavSectionsProps) {
+function NavSections({ role, alarmCount, openGroups, toggleGroup, onNavigate, compact = false }: NavSectionsProps) {
   const allowed = ROLE_GROUPS[role];
   const visibleGroups = (g: NavGroup) => allowed.includes("*") || allowed.includes(g.title);
 
   return (
     <>
-      <NavLink to="/" end onClick={onNavigate} className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}>
-        Pano
+      <NavLink
+        to="/"
+        end
+        onClick={onNavigate}
+        aria-label={compact ? "Pano" : undefined}
+        title={compact ? "Pano" : undefined}
+        className={({ isActive }) => `nav-link nav-link--home${isActive ? " is-active" : ""}`}
+      >
+        <span className={compact ? "hidden" : ""}>Pano</span>
       </NavLink>
       {sections.map((s) => (
         <div key={s.title} className="nav-section">
@@ -132,10 +140,12 @@ function NavSections({ role, alarmCount, openGroups, toggleGroup, onNavigate }: 
                   onClick={() => toggleGroup(g.title)}
                   className="nav-group__button"
                   aria-expanded={open}
+                  aria-label={compact ? `${g.title} grubu` : undefined}
+                  title={compact ? g.title : undefined}
                 >
                   <span className="nav-group__dot" aria-hidden="true" />
-                  <span className="flex-1 text-left">{g.title}</span>
-                  {open ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
+                  <span className={compact ? "hidden" : "flex-1 text-left"}>{g.title}</span>
+                  {!compact && (open ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />)}
                 </button>
                 {open && (
                   <div className="nav-group__rail">
@@ -144,11 +154,13 @@ function NavSections({ role, alarmCount, openGroups, toggleGroup, onNavigate }: 
                         key={n.to}
                         to={n.to}
                         onClick={onNavigate}
+                        aria-label={compact ? `${n.label}${n.badge === "alarmlar" && alarmCount > 0 ? `, ${alarmCount} alarm` : ""}` : undefined}
+                        title={compact ? n.label : undefined}
                         className={({ isActive }) => `nav-link nav-group__item${isActive ? " is-active" : ""}`}
                       >
-                        <span className="flex-1 truncate">{n.label}</span>
+                        <span className={compact ? "hidden" : "flex-1 truncate"}>{n.label}</span>
                         {n.badge === "alarmlar" && alarmCount > 0 && (
-                          <span className="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full text-[10px] font-bold bg-red-600 text-white">
+                          <span className="nav-badge inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full text-[10px] font-bold bg-red-600 text-white">
                             {alarmCount}
                           </span>
                         )}
@@ -186,6 +198,13 @@ export function AppShell() {
   const alarmCount = useAlarmCount();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      const saved = localStorage.getItem("mesg-sidebar-collapsed");
+      if (saved !== null) return saved === "1";
+    } catch { /* yoksay */ }
+    return typeof window !== "undefined" && window.innerWidth < 1100;
+  });
   const [role, setRoleState] = useState<Role>(() => getRole());
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -197,6 +216,11 @@ export function AppShell() {
   }, []);
 
   const toggleGroup = (title: string) => setOpenGroups((prev) => ({ ...prev, [title]: !(prev[title] ?? true) }));
+  const toggleCollapsed = () => setCollapsed((prev) => {
+    const next = !prev;
+    try { localStorage.setItem("mesg-sidebar-collapsed", next ? "1" : "0"); } catch { /* yoksay */ }
+    return next;
+  });
   const changeRole = (r: Role) => {
     setRole(r);
     setRoleState(r);
@@ -240,22 +264,37 @@ export function AppShell() {
   return (
     <div className="h-screen flex flex-col md:flex-row overflow-hidden" style={{ backgroundColor: "var(--bg)", color: "var(--text)" }}>
       <Splash />
-      <aside className="hidden md:flex md:w-64 md:flex-col md:border-r h-screen min-h-0" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}>
+      <aside
+        className={`hidden md:flex md:flex-col md:border-r h-screen min-h-0 sidebar${collapsed ? " sidebar--compact md:w-16" : " md:w-64"}`}
+        style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}
+      >
         <div className="p-4 border-b flex items-center justify-between gap-2 min-w-0" style={{ borderColor: "var(--border)" }}>
-          <Logo size={96} />
-          <GlobalSearch />
+          <span className="sidebar-brand"><Logo size={collapsed ? 40 : 96} /></span>
+          <div className="sidebar-search min-w-0 flex-1"><GlobalSearch /></div>
+          <button
+            onClick={toggleCollapsed}
+            className="btn-ghost !px-2 !py-1.5 shrink-0"
+            aria-label={collapsed ? "Menüyü genişlet" : "Menüyü daralt"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Menüyü genişlet" : "Menüyü daralt"}
+          >
+            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
         </div>
         <nav aria-label="Ana menü" className="flex-1 p-2 space-y-3 overflow-auto min-h-0">
-          <NavSections role={role} alarmCount={alarmCount} openGroups={openGroups} toggleGroup={toggleGroup} />
+          <NavSections role={role} alarmCount={alarmCount} openGroups={openGroups} toggleGroup={toggleGroup} compact={collapsed} />
         </nav>
         <div className="p-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs text-muted" style={{ borderColor: "var(--border)" }}>
-          <span className="min-w-0 truncate">MES-G · v{APP_VERSION}</span>
-          <div className="flex items-center gap-2">
+          <span className="min-w-0 truncate sidebar-footer-detail">MES-G · v{APP_VERSION}</span>
+          <div className="flex items-center gap-2 sidebar-footer-detail">
             <RoleSelect role={role} onChange={changeRole} label="Demo rolü" />
             <button onClick={toggle} className="btn-ghost !px-2 !py-1.5" aria-label="Tema değiştir">
               {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
             </button>
           </div>
+          <button onClick={toggle} className="btn-ghost !px-2 !py-1.5 sidebar-theme-compact" aria-label="Tema değiştir" title="Tema değiştir">
+            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
         </div>
       </aside>
 

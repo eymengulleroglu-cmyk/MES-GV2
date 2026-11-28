@@ -22,6 +22,16 @@ const LoginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+// Token artık httpOnly cookie olarak da gönderilir; istemci JS ile okunamaz.
+const COOKIE_NAME = "mesg_token";
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "strict" as const,
+  path: "/",
+  maxAge: 12 * 60 * 60 * 1000,
+};
+
 // İlk yönetici kurulumu: tek kullanımlık SETUP_TOKEN ile
 router.post("/register", async (req, res) => {
   const parsed = RegisterSchema.safeParse(req.body);
@@ -45,7 +55,8 @@ router.post("/register", async (req, res) => {
     data: { tenantId: tenant.id, email, passwordHash, name, role: "ADMIN" },
   });
   const token = jwt.sign({ userId: user.id, tenantId: tenant.id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: "12h" });
-  return res.status(201).json({ token, user: { id: user.id, email: user.email, name: user.name, role: user.role, tenantId: tenant.id } });
+  res.cookie(COOKIE_NAME, token, cookieOptions);
+  return res.status(201).json({ user: { id: user.id, email: user.email, name: user.name, role: user.role, tenantId: tenant.id } });
 });
 
 router.post("/login", async (req, res) => {
@@ -59,7 +70,13 @@ router.post("/login", async (req, res) => {
   const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) return res.status(401).json({ error: "Hatalı parola" });
   const token = jwt.sign({ userId: user.id, tenantId: tenant.id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: "12h" });
-  return res.json({ token, user: { id: user.id, email: user.email, name: user.name, role: user.role, tenantId: tenant.id } });
+  res.cookie(COOKIE_NAME, token, cookieOptions);
+  return res.json({ user: { id: user.id, email: user.email, name: user.name, role: user.role, tenantId: tenant.id } });
+});
+
+router.post("/logout", (_req, res) => {
+  res.clearCookie(COOKIE_NAME, { path: "/" });
+  return res.json({ ok: true });
 });
 
 export default router;

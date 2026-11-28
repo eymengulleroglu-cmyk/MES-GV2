@@ -7,7 +7,7 @@
  *  - Büyük yeniden yazım -> ilk sayı artar  (1.2.0 -> 2.0.0)
  */
 
-export const APP_VERSION = "1.9.8";
+export const APP_VERSION = "1.9.10";
 
 export interface Release {
   version: string;
@@ -17,6 +17,28 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: "1.9.10",
+    date: "29.11.2026",
+    title: "Paket Boyutu ve Oturum Güvenliği",
+    items: [
+      "Recharts grafikler ayrı parçaya alındı; ilk JS paketi 810 kB'dan 406 kB'a indi ve 500 kB uyarısı kalktı.",
+      "API oturumu artık httpOnly cookie ile taşınıyor; token localStorage'a yazılmıyor ve JS ile okunamıyor.",
+      "Backend logout rotası eklendi; Authorization Bearer başlığı geriye dönük olarak destekleniyor.",
+    ],
+  },
+  {
+    version: "1.9.9",
+    date: "29.11.2026",
+    title: "Pano Filtresi, Sayfalama ve Daraltılabilir Menü",
+    items: [
+      "Panoya Tümü/Bugün/Son 7 gün/Son 30 gün tarih aralığı eklendi; KPI ve grafikler seçili aralığa göre hesaplanıyor.",
+      "Pano için ayrı yükleme, hata (yeniden dene) ve boş veri durumları eklendi; grafiklerde boş mesaj gösteriliyor.",
+      "Modül tablolarına 10 kayıtlık sayfalama eklendi; kart görünümünde de arama sonucu mesajı tutarlı.",
+      "Masaüstü sol menü daraltılabilir; grup renkleri, aktif öğe ve klavye odak halkası korunuyor.",
+      "Seyrek kullanılan sayfalar lazy loading ile ayrı parçalara bölündü; backend TypeScript derlemesi düzeltildi.",
+    ],
+  },
   {
     version: "1.9.8",
     date: "28.11.2026",
