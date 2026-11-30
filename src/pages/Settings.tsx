@@ -160,24 +160,31 @@ export default function Settings() {
 
       <div className="card p-4 space-y-3">
         <div className="flex items-center gap-2">
-          {collab.state === "live" ? (
-            <Wifi size={18} style={{ color: "var(--success)" }} />
+          {isApiMode() ? (
+            collab.state === "live" ? (
+              <Wifi size={18} style={{ color: "var(--success)" }} />
+            ) : (
+              <WifiOff size={18} className="text-muted" />
+            )
           ) : (
-            <WifiOff size={18} className="text-muted" />
+            <Database size={18} style={{ color: "var(--success)" }} />
           )}
-          <h2 className="font-semibold">Ortak Canlı Veri</h2>
+          <h2 className="font-semibold">{isApiMode() ? "Ortak Canlı Veri" : "Veri Saklama"}</h2>
           <span
             className="ml-auto text-xs px-2 py-0.5 rounded-full font-semibold"
-            style={{ backgroundColor: `color-mix(in srgb, ${collabColor} 18%, transparent)`, color: collabColor }}
+            style={{
+              backgroundColor: `color-mix(in srgb, ${isApiMode() ? collabColor : "var(--success)"} 18%, transparent)`,
+              color: isApiMode() ? collabColor : "var(--success)",
+            }}
           >
-            {collabLabel}
+            {isApiMode() ? collabLabel : "Bu tarayıcı"}
           </span>
         </div>
 
         {isApiMode() ? (
           <>
             <p className="text-sm text-muted">
-              Açıkken bu tarayıcıdaki değişiklikler sunucuya yazılır; adresi açan herkes aynı veriyi görür ve
+              Bu tarayıcıdaki değişiklikler sunucuya yazılır; adresi açan herkes aynı veriyi görür ve
               düzenleyebilir. Giriş veya token gerekmez, yaklaşık 3 saniyede eşitlenir.
             </p>
             <div className="grid sm:grid-cols-3 gap-2 text-xs">
@@ -200,10 +207,16 @@ export default function Settings() {
             </button>
           </>
         ) : (
-          <p className="text-sm text-muted">
-            Ortak canlı veri için sunucu adresi (VITE_API_URL) tanımlanmalı. Şu an uygulama herkesin kendi
-            tarayıcısında çalışır; güncel veriyi başka bir kişiye aktarmak için aşağıdaki paylaşım bağlantısını kullanın.
-          </p>
+          <>
+            <p className="text-sm text-muted">
+              Verileriniz bu tarayıcının kendi hafızasında saklanıyor. Uygulamayı kapatıp açsanız da korunur;
+              kurulum, giriş veya token gerekmez.
+            </p>
+            <p className="text-xs text-muted">
+              Bu hafıza yalnızca bu tarayıcıya aittir. Başka bir cihazda görmek için aşağıdan paylaşım bağlantısı
+              oluşturup gönderebilirsiniz. Herkesin aynı veriyi anında düzenlemesi isteğe bağlı sunucu kurulumu gerektirir.
+            </p>
+          </>
         )}
       </div>
 
@@ -258,20 +271,20 @@ export default function Settings() {
         {note && <p className="text-xs" style={{ color: "var(--success)" }}>{note}</p>}
       </div>
 
-      <div className="card p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <Server size={18} style={{ color: "var(--accent)" }} />
-          <h2 className="font-semibold">Bağlantı Modu</h2>
-          <span className="ml-auto text-xs px-2 py-0.5 rounded-full font-semibold" style={{ backgroundColor: isApiMode() ? "color-mix(in srgb, var(--success) 18%, transparent)" : "color-mix(in srgb, var(--warning) 18%, transparent)", color: isApiMode() ? "var(--success)" : "var(--warning)" }}>
-            {isApiMode() ? "Ortak Canlı" : "Yerel Demo"}
-          </span>
+      {isApiMode() && (
+        <div className="card p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <Server size={18} style={{ color: "var(--accent)" }} />
+            <h2 className="font-semibold">Sunucu Bağlantısı</h2>
+            <span className="ml-auto text-xs px-2 py-0.5 rounded-full font-semibold" style={{ backgroundColor: "color-mix(in srgb, var(--success) 18%, transparent)", color: "var(--success)" }}>
+              Ortak Canlı
+            </span>
+          </div>
+          <p className="text-sm text-muted">
+            {API_BASE} adresine bağlı. Modül verileri ortak çalışma alanında saklanır ve tarayıcılar arasında eşitlenir.
+          </p>
         </div>
-        <p className="text-sm text-muted">
-          {isApiMode()
-            ? `Sunucu bağlı: ${API_BASE}. Modül verileri ortak çalışma alanında saklanır ve tarayıcılar arasında eşitlenir.`
-            : "VITE_API_URL tanımlı değil. Uygulama tarayıcı depolamasında (localStorage) demo modunda çalışır; ortak canlı veri kapalıdır. Kurulum için README ve server/README.md dosyalarına bakın."}
-        </p>
-      </div>
+      )}
 
       <div className="card p-4 space-y-3">
         <div className="flex items-center gap-2">

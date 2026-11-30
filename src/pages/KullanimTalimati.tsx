@@ -120,15 +120,19 @@ export default function KullanimTalimati() {
       <Section title="9. Veri, Ortak Canlı Veri ve Demo">
         <ul className="list-disc pl-5 space-y-1 text-sm">
           <li>Sistem, örnek üretim senaryosu verileriyle başlar; tüm kayıtlar eklenebilir, düzenlenebilir ve silinebilir.</li>
-          <li>İş Merkezleri, İş Emirleri ve Modül verileri tarayıcıda (localStorage) saklanır.</li>
+          <li>
+            <strong>Kurulum gerekmez:</strong> İş Merkezleri, İş Emirleri ve Modül verileri bu tarayıcının kendi
+            hafızasında (localStorage) saklanır. Uygulamayı kapatıp açsanız da veriler korunur; giriş, token veya
+            sunucu kurulumu zorunlu değildir.
+          </li>
           <li>
             <strong>Giriş gerekmez:</strong> Uygulama ilk açılışta ortak demo verilerini otomatik yükler.
             GitHub hesabı, token veya şifre istenmez; adresi açan herkes pano ve modülleri dolu görür.
           </li>
           <li>
-            <strong>Ortak canlı veri:</strong> Sunucu adresi tanımlıysa yaptığınız değişiklikler yaklaşık 3 saniyede
-            sunucuya yazılır; başka bir bilgisayardan adresi açan kişi aynı veriyi görür ve düzenleyebilir.
-            Durum Ayarlar → <strong>Ortak Canlı Veri</strong> kartında izlenir.
+            <strong>Ortak canlı veri (isteğe bağlı):</strong> Sunucu adresi tanımlıysa yaptığınız değişiklikler
+            yaklaşık 3 saniyede sunucuya yazılır; başka bir bilgisayardan adresi açan kişi aynı veriyi görür ve
+            düzenleyebilir. Durum Ayarlar → <strong>Ortak Canlı Veri</strong> kartında izlenir.
           </li>
           <li>
             <strong>Güncel veriyi bağlantıyla paylaşma:</strong> Ayarlar → <strong>Girişsiz Paylaşım</strong> → “Paylaşım Bağlantısı Oluştur”

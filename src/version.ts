@@ -7,7 +7,7 @@
  *  - Büyük yeniden yazım -> ilk sayı artar  (1.2.0 -> 2.0.0)
  */
 
-export const APP_VERSION = "1.11.0";
+export const APP_VERSION = "1.11.1";
 
 export interface Release {
   version: string;
@@ -17,6 +17,17 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: "1.11.1",
+    date: "30.11.2026",
+    title: "Kurulumsuz Veri Saklama",
+    items: [
+      "Ayarlar ekranında sunucusuz mod sadeleştirildi: verilerin bu tarayıcının kendi hafızasında saklandığı ve kurulum gerekmediği açıkça belirtilir.",
+      "Sunucusuz modda 'Kapalı' yerine 'Bu tarayıcı' durumu gösterilir; teknik ortam değişkeni metni kaldırıldı.",
+      "Başka bir cihazda görmek için paylaşım bağlantısı, ortak canlı düzenleme için isteğe bağlı sunucu kurulumu önerilir.",
+      "Kullanım Talimatı ve pano alt metni sadeleştirildi.",
+    ],
+  },
   {
     version: "1.11.0",
     date: "30.11.2026",
