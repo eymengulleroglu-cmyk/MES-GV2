@@ -36,8 +36,10 @@ Detaylar: `server/README.md`. Render kurulumu için `render.yaml` ve `.env.examp
 - Raporlar: Üretim, Verimlilik, Arıza, Kalite, Kayıp Analizi
 - Yönetim: Kullanıcılar, Müşteriler, Denetim Kaydı, Yetkiler, Alarm Kuralları, Sistem Ayarları, Kullanım Talimatı
 
-## Demo verisi
+## Demo verisi ve girişsiz paylaşım
 Tüm veriler sentetik demodur. Simülasyon kayıtları "DEMO SİMÜLASYONU" olarak etiketlenir. Ayarlar ekranından sıfırlanabilir (onaylı). Gerçek müşteri/tedarikçi verisi kullanılmaz.
+
+Uygulama GitHub hesabı, token veya şifre istemez. İlk açılışta tüm modüllerin ortak demo verileri tarayıcıya yüklenir; adresi açan herkes pano ve modülleri dolu görür. Ayarlar → **Girişsiz Paylaşım** ile oluşturulan bağlantı, güncel tarayıcı verilerini başka bir kişiye hesap açmadan taşır. Bağlantı veriyi kendi içinde taşır; sunucuya kaydedilmez.
 
 ## Render
 - Statik frontend: `npm install && npm run build`, yayın klasörü `./dist`, SPA rewrite `/* → /index.html`.

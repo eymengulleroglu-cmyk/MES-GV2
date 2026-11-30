@@ -1,45 +1,33 @@
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTheme } from "../components/ThemeProvider";
 import { useQueryClient } from "@tanstack/react-query";
 import { store } from "../data/store";
-import { getSyncStatus, connectSync, disconnectSync, syncNow, type SyncStatus } from "../data/sync";
+import { getSharedStatus } from "../data/shared";
+import { createShareUrl } from "../data/share";
 import { APP_VERSION, CHANGELOG } from "../version";
 import { getRole, setRole, ROLE_LABELS, type Role } from "../data/roles";
 import { isApiMode, API_BASE } from "../data/api";
 import ConfirmDialog from "../components/ConfirmDialog";
-import { RotateCcw, Moon, Sun, Cloud, CloudOff, RefreshCw, Link2, Unlink, History, Download, Upload, Server, Database } from "lucide-react";
+import { RotateCcw, Moon, Sun, Share2, Copy, Check, History, Download, Upload, Server, Database } from "lucide-react";
 
 export default function Settings() {
   const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
-  const [sync, setSync] = useState<SyncStatus>(() => getSyncStatus());
+  const shared = getSharedStatus();
   const [role, setRoleState] = useState<Role>(() => getRole());
-  const [token, setToken] = useState("");
-  const [connecting, setConnecting] = useState(false);
   const [note, setNote] = useState("");
   const [pendingReset, setPendingReset] = useState(false);
-  const [pendingDisconnect, setPendingDisconnect] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Senkronizasyon durumunu canlı izle
-  useEffect(() => {
-    const update = () => setSync(getSyncStatus());
-    update();
-    window.addEventListener("mesg-sync-status", update);
-    const t = window.setInterval(update, 1000);
-    return () => {
-      window.removeEventListener("mesg-sync-status", update);
-      window.clearInterval(t);
-    };
-  }, []);
 
   const reset = () => setPendingReset(true);
   const doReset = () => {
     store.reset();
     Object.keys(localStorage).forEach((k) => {
-      if (k.startsWith("mesg-") && !k.startsWith("mesg-sync-")) localStorage.removeItem(k);
+      if (k.startsWith("mesg-")) localStorage.removeItem(k);
     });
-    localStorage.setItem("mesg-sync-forcepush", "1");
     queryClient.invalidateQueries();
     setPendingReset(false);
     window.location.reload();
@@ -80,34 +68,43 @@ export default function Settings() {
     reader.readAsText(file);
   };
 
-  const doConnect = async () => {
-    setConnecting(true);
+  const doShare = async () => {
+    setShareBusy(true);
+    setShareCopied(false);
     setNote("");
-    await connectSync(token.trim());
-    setConnecting(false);
-    const s = getSyncStatus();
-    setSync(s);
-    if (s.connected) {
-      setToken("");
-      setNote("Bağlandı! Verileriniz buluta kaydediliyor.");
+    try {
+      const url = await createShareUrl();
+      setShareUrl(url);
+      try {
+        await navigator.clipboard.writeText(url);
+        setShareCopied(true);
+        setNote("Paylaşım bağlantısı panoya kopyalandı.");
+      } catch {
+        setNote("Bağlantı oluşturuldu; aşağıdaki alandan kopyalayın.");
+      }
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Paylaşım bağlantısı oluşturulamadı.");
+    } finally {
+      setShareBusy(false);
     }
   };
 
-  const doDisconnect = () => setPendingDisconnect(true);
-  const confirmDisconnect = () => { disconnectSync(); setSync(getSyncStatus()); setNote("Senkronizasyon kapatıldı."); setPendingDisconnect(false); };
-
-  const doSyncNow = async () => {
-    setNote("");
-    await syncNow();
-    setSync(getSyncStatus());
-    setNote("Senkronizasyon tamamlandı.");
+  const copyShare = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      setNote("Paylaşım bağlantısı panoya kopyalandı.");
+    } catch {
+      setNote("Kopyalama engellendi; bağlantı alanını seçip elle kopyalayın.");
+    }
   };
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold">Ayarlar</h1>
-        <p className="text-muted text-sm">Tema, senkronizasyon ve veri yönetimi</p>
+        <p className="text-muted text-sm">Tema, paylaşım ve veri yönetimi</p>
       </div>
 
       <div className="card p-4 space-y-3">
@@ -132,68 +129,53 @@ export default function Settings() {
 
       <div className="card p-4 space-y-3">
         <div className="flex items-center gap-2">
-          {sync.connected ? <Cloud size={18} style={{ color: "var(--success)" }} /> : <CloudOff size={18} className="text-muted" />}
-          <h2 className="font-semibold">Bulut Senkronizasyonu</h2>
+          <Share2 size={18} style={{ color: "var(--success)" }} />
+          <h2 className="font-semibold">Girişsiz Paylaşım</h2>
           <span
-            className="ml-auto text-xs px-2 py-0.5 rounded-full"
-            style={{
-              backgroundColor: sync.connected ? "color-mix(in srgb, var(--success) 18%, transparent)" : "color-mix(in srgb, var(--muted) 20%, transparent)",
-              color: sync.connected ? "var(--success)" : "var(--muted)",
-            }}
+            className="ml-auto text-xs px-2 py-0.5 rounded-full font-semibold"
+            style={{ backgroundColor: "color-mix(in srgb, var(--success) 18%, transparent)", color: "var(--success)" }}
           >
-            {sync.connected ? "Açık" : "Kapalı"}
+            {shared.ready ? "Hazır" : "Yükleniyor"}
           </span>
         </div>
 
         <p className="text-sm text-muted">
-          Açıkken eklediğiniz her kayıt (makine, iş emri, fire, arıza...) internette saklanır; başka bir bilgisayardan
-          giriş yaptığınızda aynı veriler otomatik görünür.
+          Uygulama açılırken ortak demo verileri otomatik yüklenir. GitHub hesabı, token veya giriş gerekmez;
+          adresi açan herkes pano ve modülleri dolu görür.
+        </p>
+        <p className="text-xs text-muted">
+          Güncel verilerinizi başka bir tarayıcıda göstermek için paylaşım bağlantısı oluşturun. Bağlantıyı açan
+          kişi verileri anında görür; ayrıca hesap açması gerekmez.
         </p>
 
-        {!sync.connected ? (
-          <div className="space-y-2">
-            <ol className="list-decimal pl-5 text-xs text-muted space-y-1">
-              <li>
-                <a href="https://github.com/settings/tokens/new?scopes=gist&description=MES-G" target="_blank" rel="noreferrer" className="underline" style={{ color: "var(--accent)" }}>
-                  GitHub token sayfasını
-                </a>{" "}
-                açın (yeni sekmede açılır).
-              </li>
-              <li>Alt kısımdaki <strong>Generate token</strong> düğmesine basın.</li>
-              <li>Oluşan kodu kopyalayıp aşağıya yapıştırın.</li>
-            </ol>
-            <div className="flex gap-2">
-              <input
-                type="password"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder="GitHub token (ghp_...)"
-                className="flex-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
-                style={{ minWidth: 0 }}
-              />
-              <button onClick={doConnect} disabled={connecting || !token.trim()} className="btn-primary whitespace-nowrap">
-                <Link2 size={14} /> {connecting ? "Bağlanıyor..." : "Bağlan"}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <button onClick={doSyncNow} disabled={sync.busy} className="btn-ghost">
-              <RefreshCw size={14} className={sync.busy ? "animate-spin" : ""} /> Şimdi Eşitle
+        <div className="flex flex-wrap gap-2">
+          <button onClick={doShare} disabled={shareBusy} className="btn-primary">
+            {shareCopied ? <Check size={14} /> : <Share2 size={14} />}
+            {shareBusy ? "Oluşturuluyor..." : shareCopied ? "Bağlantı Kopyalandı" : "Paylaşım Bağlantısı Oluştur"}
+          </button>
+          {shareUrl && (
+            <button onClick={copyShare} className="btn-ghost">
+              <Copy size={14} /> Kopyala
             </button>
-            <button onClick={doDisconnect} className="btn-ghost" style={{ color: "var(--danger)" }}>
-              <Unlink size={14} /> Senkronizasyonu Kapat
-            </button>
-          </div>
-        )}
+          )}
+        </div>
 
-        {sync.connected && (
-          <p className="text-xs text-muted">
-            Son eşitleme: {sync.lastSync ? new Date(sync.lastSync).toLocaleString("tr-TR") : "henüz yok"}
-          </p>
+        {shareUrl && (
+          <div className="space-y-1">
+            <label htmlFor="share-url" className="text-xs font-semibold">Paylaşım bağlantısı</label>
+            <input
+              id="share-url"
+              readOnly
+              value={shareUrl}
+              onFocus={(e) => e.currentTarget.select()}
+              className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs"
+            />
+            <p className="text-xs text-muted">
+              Bağlantı uzun olabilir; mesaj uygulamasında tamamını kopyalayın. Veriler sentetik demodur.
+            </p>
+          </div>
         )}
-        {sync.lastError && <p className="text-xs" style={{ color: "var(--danger)" }}>{sync.lastError}</p>}
-        {note && !sync.lastError && <p className="text-xs" style={{ color: "var(--success)" }}>{note}</p>}
+        {note && <p className="text-xs" style={{ color: "var(--success)" }}>{note}</p>}
       </div>
 
       <div className="card p-4 space-y-3">
@@ -234,7 +216,7 @@ export default function Settings() {
       </div>
 
       <div className="card p-4 space-y-3">
-        <p className="text-sm text-muted">Sıfırlama tüm kayıtları siler ve sistemi başlangıç senaryosuna döndürür. Senkronizasyon ayarları korunur ve yeni başlangıç verisi buluta yazılır.</p>
+        <p className="text-sm text-muted">Sıfırlama tüm yerel kayıtları siler ve uygulamayı ortak başlangıç verisine döndürür. GitHub/token ayarı gerekmez.</p>
         <button onClick={reset} className="btn-danger">
           <RotateCcw size={14} /> Verileri Sıfırla
         </button>
@@ -271,10 +253,7 @@ export default function Settings() {
         </div>
       </div>
       {pendingReset && (
-        <ConfirmDialog open title="Verileri Sıfırla" message="Tüm kayıtlar silinip başlangıç senaryosuna dönülecek. Senkronizasyon ayarları korunur. Devam edilsin mi?" confirmLabel="Sıfırla" danger onConfirm={doReset} onCancel={() => setPendingReset(false)} />
-      )}
-      {pendingDisconnect && (
-        <ConfirmDialog open title="Senkronizasyonu Kapat" message="Senkronizasyon kapatılacak. Yerel veriler silinmez." confirmLabel="Kapat" onConfirm={confirmDisconnect} onCancel={() => setPendingDisconnect(false)} />
+        <ConfirmDialog open title="Verileri Sıfırla" message="Tüm yerel kayıtlar silinip ortak başlangıç verisine dönülecek. Devam edilsin mi?" confirmLabel="Sıfırla" danger onConfirm={doReset} onCancel={() => setPendingReset(false)} />
       )}
     </div>
   );

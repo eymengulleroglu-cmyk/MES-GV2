@@ -133,6 +133,11 @@ export const store = {
     save();
     return data;
   },
+  /** Depolama temizlenmişse bellekteki veriyi yeniden yazar; mevcut veriyi ezmez. */
+  ensureSeed() {
+    if (!localStorage.getItem(STORAGE_KEY)) save();
+    return data;
+  },
   getWorkCenters() { return [...data.workCenters]; },
   getWorkOrders() { return [...data.workOrders]; },
   getDowntimes() { return [...data.downtimes]; },

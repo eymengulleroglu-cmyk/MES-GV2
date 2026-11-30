@@ -117,20 +117,20 @@ export default function KullanimTalimati() {
         </table>
       </Section>
 
-      <Section title="9. Veri, Senkronizasyon ve Demo">
+      <Section title="9. Veri, Girişsiz Paylaşım ve Demo">
         <ul className="list-disc pl-5 space-y-1 text-sm">
           <li>Sistem, örnek üretim senaryosu verileriyle başlar; tüm kayıtlar eklenebilir, düzenlenebilir ve silinebilir.</li>
           <li>İş Merkezleri, İş Emirleri ve Modül verileri tarayıcıda (localStorage) saklanır.</li>
           <li>
-            <strong>Bulut Senkronizasyonu (Ayarlar):</strong> Açıkken eklenen/düzenlenen/silinen her kayıt internette saklanır.
-            Başka bir bilgisayardan aynı token ile giriş yapıldığında tüm veriler otomatik olarak görünür.
-            Değişiklikler yaklaşık 8 saniyede bir buluta yazılır, 30 saniyede bir + pencere odaklanınca bulut okunur.
+            <strong>Giriş gerekmez:</strong> Uygulama ilk açılışta ortak demo verilerini otomatik yükler.
+            GitHub hesabı, token veya şifre istenmez; adresi açan herkes pano ve modülleri dolu görür.
           </li>
           <li>
-            <strong>Kurulum:</strong> GitHub'dan gist izinli bir token alınır (Ayarlar'daki bağlantı adım adım gösterir),
-            her iki bilgisayarda da aynı token "Bağlan" ile girilir. Token yalnızca o tarayıcıda saklanır.
+            <strong>Güncel veriyi paylaşma:</strong> Ayarlar → <strong>Girişsiz Paylaşım</strong> → “Paylaşım Bağlantısı Oluştur”
+            ile mevcut veriler bağlantının içine gömülür. Bağlantıyı açan kişi verileri anında ve giriş yapmadan görür.
           </li>
-          <li>Ayarlar → <strong>Verileri Sıfırla</strong> ile başlangıç senaryosuna dönülür (senkronizasyon ayarları korunur).</li>
+          <li>Herkesin yaptığı değişiklikler bu sürümde tarayıcıda saklanır; ortak canlı düzenleme için sunucu (backend) gerekir.</li>
+          <li>Ayarlar → <strong>Verileri Sıfırla</strong> ile ortak başlangıç verisine dönülür.</li>
           <li>Renk skalası: yüzde/verim/OEE (yüksek daha iyi) ve duruş/fire/hata (düşük daha iyi) değerleri renkli gösterilir.</li>
         </ul>
       </Section>

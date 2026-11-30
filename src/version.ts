@@ -7,7 +7,7 @@
  *  - Büyük yeniden yazım -> ilk sayı artar  (1.2.0 -> 2.0.0)
  */
 
-export const APP_VERSION = "1.9.10";
+export const APP_VERSION = "1.10.0";
 
 export interface Release {
   version: string;
@@ -17,6 +17,17 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: "1.10.0",
+    date: "30.11.2026",
+    title: "Girişsiz Paylaşım ve Ortak Başlangıç Verisi",
+    items: [
+      "GitHub token/giriş zorunluluğu kaldırıldı; uygulama açılışta ortak demo verilerini otomatik yükler.",
+      "İlk ziyarette tüm modüller dolu görünür; eksik veri anahtarları ortak başlangıçtan tamamlanır, mevcut kayıtlar ezilmez.",
+      "Ayarlar → Girişsiz Paylaşım ile oluşturulan bağlantı, güncel verileri başka bir tarayıcıda hesap açmadan gösterir.",
+      "Eski GitHub Gist token ve ayarları temizlenir; yedekleme/geri yükleme korunur.",
+    ],
+  },
   {
     version: "1.9.10",
     date: "29.11.2026",
