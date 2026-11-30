@@ -4,6 +4,7 @@ import {
   CalendarClock, Plus, Factory, Truck, ArrowRight, Layers, Timer, AlertTriangle,
 } from "lucide-react";
 import { store } from "../data/store";
+import { useRemoteVersion } from "../data/collab";
 import { flowFor, subscribeSim } from "../data/simulation";
 import { useAlarmCount } from "../data/alarms";
 import { MODULES } from "../data/modules";
@@ -58,6 +59,7 @@ function activeShift(): { name: string; range: string } | null {
 }
 
 export default function Planlama() {
+  useRemoteVersion();
   const [, setTick] = useState(0);
   useEffect(() => {
     const unsub = subscribeSim(() => setTick((t) => t + 1));

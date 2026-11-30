@@ -841,6 +841,11 @@ export function subscribeSim(fn: (keys: string[]) => void): () => void {
   return () => listeners.delete(fn);
 }
 
+/** Ortak veri sunucusundan gelen değişiklikleri açık sayfalara bildirir. */
+export function notifyExternalChange(keys: string[]): void {
+  emit(keys);
+}
+
 export function startSim(): void {
   if (running) return;
   running = true;

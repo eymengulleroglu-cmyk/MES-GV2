@@ -4,26 +4,38 @@ import { useQueryClient } from "@tanstack/react-query";
 import { store } from "../data/store";
 import { getSharedStatus } from "../data/shared";
 import { createShareUrl } from "../data/share";
+import { useCollabStatus, syncCollabNow, resetCollab } from "../data/collab";
 import { APP_VERSION, CHANGELOG } from "../version";
 import { getRole, setRole, ROLE_LABELS, type Role } from "../data/roles";
 import { isApiMode, API_BASE } from "../data/api";
 import ConfirmDialog from "../components/ConfirmDialog";
-import { RotateCcw, Moon, Sun, Share2, Copy, Check, History, Download, Upload, Server, Database } from "lucide-react";
+import { RotateCcw, Moon, Sun, Share2, Copy, Check, RefreshCw, History, Download, Upload, Server, Database, Wifi, WifiOff } from "lucide-react";
 
 export default function Settings() {
   const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
   const shared = getSharedStatus();
+  const collab = useCollabStatus();
   const [role, setRoleState] = useState<Role>(() => getRole());
   const [note, setNote] = useState("");
   const [pendingReset, setPendingReset] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const [shareBusy, setShareBusy] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [syncBusy, setSyncBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const reset = () => setPendingReset(true);
-  const doReset = () => {
+  const doReset = async () => {
+    if (isApiMode()) {
+      try {
+        await resetCollab();
+      } catch {
+        setPendingReset(false);
+        setNote("Ortak veri sunucusuna ulaşılamadı; sıfırlama yapılmadı. İnterneti kontrol edip tekrar deneyin.");
+        return;
+      }
+    }
     store.reset();
     Object.keys(localStorage).forEach((k) => {
       if (k.startsWith("mesg-")) localStorage.removeItem(k);
@@ -100,6 +112,25 @@ export default function Settings() {
     }
   };
 
+  const doSync = async () => {
+    setSyncBusy(true);
+    setNote("");
+    const result = await syncCollabNow();
+    setSyncBusy(false);
+    if (result.state === "live") setNote("Ortak veriler eşitlendi.");
+    else if (result.state === "error") setNote(result.error || "Sunucuya ulaşılamadı.");
+    else setNote("Ortak canlı veri kapalı (sunucu adresi tanımlı değil).");
+  };
+
+  const collabLabel =
+    collab.state === "live" ? "Canlı" :
+    collab.state === "connecting" ? "Bağlanıyor" :
+    collab.state === "error" ? "Bağlanamadı" : "Kapalı";
+  const collabColor =
+    collab.state === "live" ? "var(--success)" :
+    collab.state === "connecting" ? "var(--warning)" :
+    collab.state === "error" ? "var(--danger)" : "var(--muted)";
+
   return (
     <div className="space-y-4">
       <div>
@@ -125,6 +156,55 @@ export default function Settings() {
             <Moon size={16} /> Koyu
           </button>
         </div>
+      </div>
+
+      <div className="card p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          {collab.state === "live" ? (
+            <Wifi size={18} style={{ color: "var(--success)" }} />
+          ) : (
+            <WifiOff size={18} className="text-muted" />
+          )}
+          <h2 className="font-semibold">Ortak Canlı Veri</h2>
+          <span
+            className="ml-auto text-xs px-2 py-0.5 rounded-full font-semibold"
+            style={{ backgroundColor: `color-mix(in srgb, ${collabColor} 18%, transparent)`, color: collabColor }}
+          >
+            {collabLabel}
+          </span>
+        </div>
+
+        {isApiMode() ? (
+          <>
+            <p className="text-sm text-muted">
+              Açıkken bu tarayıcıdaki değişiklikler sunucuya yazılır; adresi açan herkes aynı veriyi görür ve
+              düzenleyebilir. Giriş veya token gerekmez, yaklaşık 3 saniyede eşitlenir.
+            </p>
+            <div className="grid sm:grid-cols-3 gap-2 text-xs">
+              <div>
+                <span className="text-muted">Son eşitleme</span>
+                <div className="font-semibold">{collab.lastSync ? new Date(collab.lastSync).toLocaleTimeString("tr-TR") : "henüz yok"}</div>
+              </div>
+              <div>
+                <span className="text-muted">Sunucudaki belge</span>
+                <div className="font-semibold">{collab.docs}</div>
+              </div>
+              <div>
+                <span className="text-muted">Bekleyen değişiklik</span>
+                <div className="font-semibold">{collab.pending}</div>
+              </div>
+            </div>
+            {collab.error && <p className="text-xs" style={{ color: "var(--danger)" }}>{collab.error}</p>}
+            <button onClick={doSync} disabled={syncBusy} className="btn-ghost">
+              <RefreshCw size={14} className={syncBusy ? "animate-spin" : ""} /> Şimdi Eşitle
+            </button>
+          </>
+        ) : (
+          <p className="text-sm text-muted">
+            Ortak canlı veri için sunucu adresi (VITE_API_URL) tanımlanmalı. Şu an uygulama herkesin kendi
+            tarayıcısında çalışır; güncel veriyi başka bir kişiye aktarmak için aşağıdaki paylaşım bağlantısını kullanın.
+          </p>
+        )}
       </div>
 
       <div className="card p-4 space-y-3">
@@ -183,13 +263,13 @@ export default function Settings() {
           <Server size={18} style={{ color: "var(--accent)" }} />
           <h2 className="font-semibold">Bağlantı Modu</h2>
           <span className="ml-auto text-xs px-2 py-0.5 rounded-full font-semibold" style={{ backgroundColor: isApiMode() ? "color-mix(in srgb, var(--success) 18%, transparent)" : "color-mix(in srgb, var(--warning) 18%, transparent)", color: isApiMode() ? "var(--success)" : "var(--warning)" }}>
-            {isApiMode() ? "API Modu" : "Demo Modu (localStorage)"}
+            {isApiMode() ? "Ortak Canlı" : "Yerel Demo"}
           </span>
         </div>
         <p className="text-sm text-muted">
           {isApiMode()
-            ? `Backend'e bağlı: ${API_BASE}. Veriler sunucu veritabanında saklanır.`
-            : "VITE_API_URL tanımlı değil. Uygulama tarayıcı depolamasında (localStorage) demo modunda çalışır. Backend kurulumu için server/README.md dosyasına bakın."}
+            ? `Sunucu bağlı: ${API_BASE}. Modül verileri ortak çalışma alanında saklanır ve tarayıcılar arasında eşitlenir.`
+            : "VITE_API_URL tanımlı değil. Uygulama tarayıcı depolamasında (localStorage) demo modunda çalışır; ortak canlı veri kapalıdır. Kurulum için README ve server/README.md dosyalarına bakın."}
         </p>
       </div>
 
@@ -253,7 +333,7 @@ export default function Settings() {
         </div>
       </div>
       {pendingReset && (
-        <ConfirmDialog open title="Verileri Sıfırla" message="Tüm yerel kayıtlar silinip ortak başlangıç verisine dönülecek. Devam edilsin mi?" confirmLabel="Sıfırla" danger onConfirm={doReset} onCancel={() => setPendingReset(false)} />
+        <ConfirmDialog open title="Verileri Sıfırla" message={isApiMode() ? "Tüm yerel kayıtlar ve sunucudaki ortak demo verisi silinip başlangıç verisine dönülecek. Diğer kullanıcılar da etkilenir. Devam edilsin mi?" : "Tüm yerel kayıtlar silinip ortak başlangıç verisine dönülecek. Devam edilsin mi?"} confirmLabel="Sıfırla" danger onConfirm={doReset} onCancel={() => setPendingReset(false)} />
       )}
     </div>
   );

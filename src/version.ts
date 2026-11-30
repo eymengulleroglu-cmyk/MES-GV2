@@ -7,7 +7,7 @@
  *  - Büyük yeniden yazım -> ilk sayı artar  (1.2.0 -> 2.0.0)
  */
 
-export const APP_VERSION = "1.10.0";
+export const APP_VERSION = "1.11.0";
 
 export interface Release {
   version: string;
@@ -17,6 +17,18 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: "1.11.0",
+    date: "30.11.2026",
+    title: "Ortak Canlı Veri (Sunucu)",
+    items: [
+      "Sunucu adresi tanımlıysa tarayıcı verileri ortak çalışma alanına yazılır; sayfayı açan herkes aynı veriyi görür ve düzenleyebilir.",
+      "Değişiklikler yaklaşık 3 saniyede eşitlenir; giriş, GitHub hesabı veya token gerekmez.",
+      "Çakışmada en yeni değişiklik korunur; sunucudaki güncel kayıt tarayıcıya uygulanır.",
+      "Ayarlar → Ortak Canlı Veri kartında bağlantı durumu, son eşitleme ve 'Şimdi Eşitle' düğmesi eklendi.",
+      "Sunucu tanımlı değilse uygulama önceki gibi yerel demo + girişsiz paylaşım bağlantısıyla çalışır.",
+    ],
+  },
   {
     version: "1.10.0",
     date: "30.11.2026",

@@ -138,6 +138,11 @@ export const store = {
     if (!localStorage.getItem(STORAGE_KEY)) save();
     return data;
   },
+  /** Ortak veri sunucusundan gelen değişiklikleri belleğe alır. */
+  reloadFromStorage() {
+    data = load();
+    return data;
+  },
   getWorkCenters() { return [...data.workCenters]; },
   getWorkOrders() { return [...data.workOrders]; },
   getDowntimes() { return [...data.downtimes]; },

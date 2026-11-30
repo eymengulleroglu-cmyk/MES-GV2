@@ -5,6 +5,7 @@ import {
   Truck, Wrench, Barcode, GitBranch,
 } from "lucide-react";
 import { store } from "../data/store";
+import { useRemoteVersion } from "../data/collab";
 import { flowFor } from "../data/simulation";
 import { MODULES } from "../data/modules";
 
@@ -25,6 +26,7 @@ interface TraceStep {
 }
 
 export default function IzlenebilirlikSorgu() {
+  useRemoteVersion();
   const [query, setQuery] = useState("");
 
   const lots = readRows("mesg-mod-v8-lot-takibi");

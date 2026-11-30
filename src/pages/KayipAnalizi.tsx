@@ -8,6 +8,7 @@ import {
   ComposedChart, Line, Cell, Legend,
 } from "recharts";
 import { store } from "../data/store";
+import { useRemoteVersion } from "../data/collab";
 import { subscribeSim } from "../data/simulation";
 import { MODULES } from "../data/modules";
 
@@ -46,6 +47,7 @@ const tipStyle = {
 } as const;
 
 export default function KayipAnalizi() {
+  useRemoteVersion();
   const [, setTick] = useState(0);
   useEffect(() => {
     const unsub = subscribeSim(() => setTick((t) => t + 1));

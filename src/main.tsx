@@ -29,6 +29,7 @@ import {
 import SimBridge from "./components/SimBridge";
 import { startSharedData } from "./data/shared";
 import { applyShareFromUrl } from "./data/share";
+import { startCollab } from "./data/collab";
 import { queryClient } from "./data/queryClient";
 import "./index.css";
 
@@ -42,6 +43,9 @@ async function boot() {
 
   // Giriş/token yok: eksik modül verileri ortak başlangıçtan tamamlanır.
   startSharedData();
+
+  // Sunucu adresi tanımlıysa ortak canlı veri arka planda başlar; değilse yerel demo.
+  void startCollab();
 
   createRoot(document.getElementById("root")!).render(
     <StrictMode>

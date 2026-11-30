@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { store } from "../data/store";
+import { isApiMode } from "../data/api";
 import { CheckCircle2, Package, Clock, AlertTriangle, Settings, GripVertical, Trash2, Plus, Play } from "lucide-react";
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
@@ -355,7 +356,7 @@ export default function Dashboard() {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h1 className="text-2xl font-bold">Pano</h1>
-          <p className="text-muted text-sm">Özelleştirilebilir üretim panosu · Veri: ortak demo + tarayıcı · Son güncelleme: {referenceDate.toLocaleTimeString("tr-TR")}</p>
+          <p className="text-muted text-sm">Özelleştirilebilir üretim panosu · Veri: {isApiMode() ? "ortak canlı" : "ortak demo + tarayıcı"} · Son güncelleme: {referenceDate.toLocaleTimeString("tr-TR")}</p>
         </div>
         <div className="flex gap-2 flex-wrap items-center">
           <div className="flex items-center gap-1 rounded-lg p-1" style={{ backgroundColor: "var(--surface-2)" }} role="group" aria-label="Pano tarih aralığı">

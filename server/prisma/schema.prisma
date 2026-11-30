@@ -67,3 +67,16 @@ model AuditLog {
   after     Json?
   createdAt DateTime @default(now())
 }
+
+/// Ortak demo çalışma alanı: tarayıcıdaki "mesg-*" verilerinin sunucu kopyası.
+/// Giriş gerektirmez; yalnızca sentetik demo verisi saklanır.
+model SharedDocument {
+  key       String   @id
+  value     String
+  revision  Int      @default(1)
+  clientId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([updatedAt])
+}

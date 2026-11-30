@@ -22,12 +22,21 @@ API: http://localhost:4000/health
 3. Env vars: `DATABASE_URL` (DB'den), `JWT_SECRET` (Generate), `CORS_ORIGIN` (frontend URL), `NODE_ENV=production`.
 4. Frontend static site env var: `VITE_API_URL` = API URL (ör. https://mes-g-api.onrender.com). Render → Static Site → Environment → Add.
 5. Redeploy frontend.
+6. Ayarlar → **Ortak Canlı Veri** kartında durum **Canlı** olmalıdır.
+
+## Ortak canlı veri (girişsiz)
+
+- `GET /api/shared?since=ISO` değişen belgeleri, `PUT /api/shared` toplu yazmayı sağlar.
+- Giriş/token gerekmez; yalnızca `mesg-*` anahtarları ve sentetik demo verisi saklanır (`SharedDocument` tablosu).
+- CORS bu rota için tüm kaynaklara açıktır; gizli veri konmamalıdır.
+- `prisma migrate deploy` yeni `20261130000000_shared_documents` migration'ını uygular. Elle SQL çalıştırmanız gerekmez.
 
 ## Güvenlik notları
 - Gizli anahtarlar (JWT_SECRET, DATABASE_URL) yalnızca Render env vars'ta; depoya konmaz.
 - Frontend'de yalnızca `VITE_API_URL` (gizli değil) bulunur.
 - Her tablo `tenantId` ile izole; JWT tenantId taşır.
 - Tüm yazma işlemleri AuditLog'a kaydedilir.
+- Ortak çalışma alanı herkese açıktır; gerçek müşteri/üretim verisi ve kişisel bilgi yazılmamalıdır.
 
 ## Geçiş (localStorage/Gist → DB)
 - Mevcut demo verileri otomatik aktarılmaz. İlk kayıt için `/api/auth/register` ile tenant + admin oluşturun.
@@ -36,3 +45,4 @@ API: http://localhost:4000/health
 ## Mevcut yayın korunumu
 - Statik site (`mes-g`) aynen kalır; API ayrı servis. Eski URL'ler çalışmaya devam eder.
 - Frontend `VITE_API_URL` tanımlı değilse demo (localStorage) modunda çalışır.
+- `VITE_API_URL` tanımlıysa tarayıcı verileri `/api/shared` üzerinden ortak çalışma alanıyla eşitlenir.

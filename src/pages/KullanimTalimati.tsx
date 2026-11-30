@@ -117,7 +117,7 @@ export default function KullanimTalimati() {
         </table>
       </Section>
 
-      <Section title="9. Veri, Girişsiz Paylaşım ve Demo">
+      <Section title="9. Veri, Ortak Canlı Veri ve Demo">
         <ul className="list-disc pl-5 space-y-1 text-sm">
           <li>Sistem, örnek üretim senaryosu verileriyle başlar; tüm kayıtlar eklenebilir, düzenlenebilir ve silinebilir.</li>
           <li>İş Merkezleri, İş Emirleri ve Modül verileri tarayıcıda (localStorage) saklanır.</li>
@@ -126,10 +126,14 @@ export default function KullanimTalimati() {
             GitHub hesabı, token veya şifre istenmez; adresi açan herkes pano ve modülleri dolu görür.
           </li>
           <li>
-            <strong>Güncel veriyi paylaşma:</strong> Ayarlar → <strong>Girişsiz Paylaşım</strong> → “Paylaşım Bağlantısı Oluştur”
-            ile mevcut veriler bağlantının içine gömülür. Bağlantıyı açan kişi verileri anında ve giriş yapmadan görür.
+            <strong>Ortak canlı veri:</strong> Sunucu adresi tanımlıysa yaptığınız değişiklikler yaklaşık 3 saniyede
+            sunucuya yazılır; başka bir bilgisayardan adresi açan kişi aynı veriyi görür ve düzenleyebilir.
+            Durum Ayarlar → <strong>Ortak Canlı Veri</strong> kartında izlenir.
           </li>
-          <li>Herkesin yaptığı değişiklikler bu sürümde tarayıcıda saklanır; ortak canlı düzenleme için sunucu (backend) gerekir.</li>
+          <li>
+            <strong>Güncel veriyi bağlantıyla paylaşma:</strong> Ayarlar → <strong>Girişsiz Paylaşım</strong> → “Paylaşım Bağlantısı Oluştur”
+            ile mevcut veriler bağlantının içine gömülür. Bu, sunucu olmadan tek seferlik kopya taşımak içindir.
+          </li>
           <li>Ayarlar → <strong>Verileri Sıfırla</strong> ile ortak başlangıç verisine dönülür.</li>
           <li>Renk skalası: yüzde/verim/OEE (yüksek daha iyi) ve duruş/fire/hata (düşük daha iyi) değerleri renkli gösterilir.</li>
         </ul>

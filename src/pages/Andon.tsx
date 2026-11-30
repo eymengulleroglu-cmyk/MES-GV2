@@ -6,6 +6,7 @@ import { isRunning, getEvents, getStats, subscribeSim } from "../data/simulation
 import { getUnackedAlarms } from "../data/alarms";
 import type { ActiveAlarm } from "../data/alarms";
 import { store } from "../data/store";
+import { useRemoteVersion } from "../data/collab";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell,
 } from "recharts";
@@ -47,6 +48,7 @@ function activeShift(): { code: string; name: string; range: string } | null {
 }
 
 export default function Andon() {
+  useRemoteVersion();
   const [, setTick] = useState(0);
   const [now, setNow] = useState(new Date());
   const [running, setRunning] = useState(isRunning());
