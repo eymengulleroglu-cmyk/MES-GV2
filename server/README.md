@@ -1,6 +1,17 @@
 # MES-G Backend (Faz 3) — Kurulum
 
-Bu klasör Render üzerinde çalışacak Node.js + PostgreSQL API'sidir. Frontend hâlâ statik sitede çalışır; API ayrı bir servistir.
+Bu klasör Node.js + PostgreSQL API'sidir. İki çalışma biçimi vardır:
+
+- **Tek servis (önerilen):** API, derlenmiş arayüzü de sunar. Arayüz `/api/shared` adresine aynı kökten erişir; ayrı statik site ve `VITE_API_URL` gerekmez.
+- **Ayrı servis:** Arayüz statik sitede, API ayrı web servisinde çalışır.
+
+## Tek tıkla Render (önerilen)
+
+Repo kökündeki `render.yaml` şunları birlikte kurar:
+- `mes-g-live` web servisi (arayüz + API)
+- `mes-g-db` PostgreSQL
+
+Deploy sonrası tek adres iki bilgisayarda açılır; veriler ~3 saniyede eşitlenir. `VITE_SHARED_MODE=true` arayüzde aynı kök API'yi etkinleştirir.
 
 ## Yerel geliştirme
 
@@ -15,10 +26,10 @@ npm run dev
 
 API: http://localhost:4000/health
 
-## Render kurulumu (kullanıcı adımları)
+## Ayrı servis kurulumu (eski yöntem)
 
 1. Render Dashboard → **New → PostgreSQL** → name `mes-g-db`, plan Free. `DATABASE_URL`'i kopyalayın.
-2. Render Dashboard → **New → Web Service** → repo seçin, **Root Directory: `server`**, Build: `npm install && npm run build && npx prisma generate && npx prisma migrate deploy`, Start: `npm start`.
+2. Render Dashboard → **New → Web Service** → repo seçin, **Root Directory: `server`**, Build: `npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy`, Start: `npm start`.
 3. Env vars: `DATABASE_URL` (DB'den), `JWT_SECRET` (Generate), `CORS_ORIGIN` (frontend URL), `NODE_ENV=production`.
 4. Frontend static site env var: `VITE_API_URL` = API URL (ör. https://mes-g-api.onrender.com). Render → Static Site → Environment → Add.
 5. Redeploy frontend.
@@ -33,16 +44,17 @@ API: http://localhost:4000/health
 
 ## Güvenlik notları
 - Gizli anahtarlar (JWT_SECRET, DATABASE_URL) yalnızca Render env vars'ta; depoya konmaz.
-- Frontend'de yalnızca `VITE_API_URL` (gizli değil) bulunur.
+- Frontend'de yalnızca gizli olmayan `VITE_API_URL` veya `VITE_SHARED_MODE` bulunur.
 - Her tablo `tenantId` ile izole; JWT tenantId taşır.
 - Tüm yazma işlemleri AuditLog'a kaydedilir.
 - Ortak çalışma alanı herkese açıktır; gerçek müşteri/üretim verisi ve kişisel bilgi yazılmamalıdır.
 
-## Geçiş (localStorage/Gist → DB)
-- Mevcut demo verileri otomatik aktarılmaz. İlk kayıt için `/api/auth/register` ile tenant + admin oluşturun.
-- Eski localStorage verileri için bir aktarım scripti (ileride) eklenecek; şu an demo modunda kalır.
+## Geçiş (localStorage → DB)
+- İlk açılışta tarayıcıdaki ortak demo verileri sunucu boşsa otomatik yüklenir.
+- Kimlik doğrulamalı iş emirleri için `/api/auth/register` ile tenant + admin oluşturabilirsiniz; girişsiz ortak veri bunu gerektirmez.
 
-## Mevcut yayın korunumu
-- Statik site (`mes-g`) aynen kalır; API ayrı servis. Eski URL'ler çalışmaya devam eder.
-- Frontend `VITE_API_URL` tanımlı değilse demo (localStorage) modunda çalışır.
-- `VITE_API_URL` tanımlıysa tarayıcı verileri `/api/shared` üzerinden ortak çalışma alanıyla eşitlenir.
+## Yayın biçimleri
+- **Tek servis (önerilen):** `render.yaml` arayüz + API + PostgreSQL'i birlikte kurar; tek URL kullanılır.
+- **Ayrı servis:** Statik site + API ayrı kalır; statik sitede `VITE_API_URL`, API'de `CORS_ORIGIN` tanımlanır.
+- `VITE_SHARED_MODE=true` ise arayüz aynı kökteki `/api/shared` adresini kullanır.
+- Hiçbiri tanımlı değilse uygulama demo (localStorage) modunda çalışır.

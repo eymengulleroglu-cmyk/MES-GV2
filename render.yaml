@@ -1,22 +1,14 @@
+# Tek tıkla ortak canlı veri:
+# Uygulama (statik arayüz) + API + PostgreSQL aynı Render Blueprint'inde.
+# Deploy sonrası verilen tek adres iki bilgisayarda da açılır; veriler ~3 sn'de eşitlenir.
 services:
-  # Statik frontend (mevcut yayın korunur)
   - type: web
-    name: mes-g
-    env: static
-    buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-
-  # API (yeni) — Render Web Service
-  - type: web
-    name: mes-g-api
-    env: node
-    rootDir: server
-    buildCommand: npm install && npm run build && npx prisma generate && npx prisma migrate deploy
-    startCommand: npm start
+    name: mes-g-live
+    runtime: node
+    plan: free
+    healthCheckPath: /health
+    buildCommand: npm ci --include=dev && VITE_SHARED_MODE=true npm run build && cd server && npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy
+    startCommand: node server/dist/index.js
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -26,10 +18,11 @@ services:
         generateValue: true
       - key: SETUP_TOKEN
         generateValue: true
-      - key: CORS_ORIGIN
-        value: https://your-frontend-url.onrender.com
       - key: NODE_ENV
         value: production
+      # Arayüz aynı adresten yayınlanır; API yolu /api/shared olur.
+      - key: VITE_SHARED_MODE
+        value: "true"
 
 databases:
   - name: mes-g-db

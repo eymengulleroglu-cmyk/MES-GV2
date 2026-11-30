@@ -61,6 +61,8 @@ const LOCAL_ONLY = new Set([
 const PUSH_MS = 3000;
 const RETRY_MS = 12000;
 const REQUEST_TIMEOUT = 8000;
+// Ücretsiz Render servisi uykudan uyanırken ilk istek uzun sürebilir.
+const START_TIMEOUT = 45000;
 
 function storage(): Storage | null {
   try {
@@ -165,9 +167,9 @@ export class CollabClient {
     try { ls.setItem(key, value); } catch { /* yoksay */ }
   }
 
-  private async request(path: string, init?: RequestInit): Promise<any> {
+  private async request(path: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT): Promise<any> {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
     try {
       const res = await fetch(this.baseUrl + path, {
         ...init,
@@ -318,7 +320,8 @@ export class CollabClient {
   }
 
   async start(): Promise<CollabStatus> {
-    if (!this.baseUrl) {
+    // Ayrı API adresi yoksa aynı adresteki /api/shared kullanılır (tek servis modu).
+    if (!this.baseUrl && !isApiMode()) {
       this.setStatus({ enabled: false, state: "off" });
       return this.getStatus();
     }
@@ -328,7 +331,7 @@ export class CollabClient {
     this.setStatus({ enabled: true, state: "connecting", error: "" });
 
     try {
-      const res = await this.request("/api/shared", { method: "GET" });
+      const res = await this.request("/api/shared", { method: "GET" }, START_TIMEOUT);
       const docs = (res?.documents ?? []) as RemoteDoc[];
       this.setSince(res?.serverTime);
       this.setStatus({ docs: docs.length });
@@ -359,7 +362,12 @@ export class CollabClient {
   }
 
   private fail(e: unknown): void {
-    const message = e instanceof Error ? e.message : "Ortak veri sunucusuna ulaşılamadı.";
+    const aborted = e instanceof Error && (e.name === "AbortError" || /abort/i.test(e.message));
+    const message = aborted
+      ? "Sunucu yanıt vermedi — ücretsiz sunucu uykuda olabilir, yeniden deneniyor."
+      : e instanceof Error
+        ? e.message
+        : "Ortak veri sunucusuna ulaşılamadı.";
     this.setStatus({ state: "error", error: message, lastSync: Date.now() });
     this.schedule(RETRY_MS);
   }
@@ -374,7 +382,7 @@ export class CollabClient {
   }
 
   async syncNow(): Promise<CollabStatus> {
-    if (!this.baseUrl || this.busy) return this.getStatus();
+    if ((!this.baseUrl && !isApiMode()) || this.busy) return this.getStatus();
     this.busy = true;
 
     try {
@@ -407,7 +415,7 @@ export class CollabClient {
 
   /** Ortak çalışma alanındaki tüm belgeleri siler (sıfırlama). */
   async resetRemote(): Promise<void> {
-    if (!this.baseUrl) return;
+    if (!this.baseUrl && !isApiMode()) return;
     try {
       await this.request("/api/shared", { method: "DELETE" });
       this.remote.clear();

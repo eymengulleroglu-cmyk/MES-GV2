@@ -3,7 +3,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  base: "./",
+  // Tek servis modunda derin bağlantılar (ör. /uretim/uretim-girisi) bozulmasın.
+  base: "/",
   plugins: [react()],
   test: {
     environment: "jsdom",

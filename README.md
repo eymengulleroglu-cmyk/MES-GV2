@@ -2,10 +2,30 @@
 
 Küçük ve orta ölçekli imalat işletmeleri için üretim yürütme sistemi (MES) prototipi. Render üzerinde yayımlanır.
 
+## En kolay kurulum: tek tıkla ortak canlı veri
+
+İki bilgisayarın **aynı veriyi anında** görmesi için tek servis yeterli. Uygulama, API ve PostgreSQL birlikte kurulur; ayrıca statik site veya `VITE_API_URL` ayarı gerekmez.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/eymengulleroglu-cmyk/MES-GV2)
+
+1. Düğmeye basın, Render hesabıyla giriş yapın (ücretsiz).
+2. **Apply / Create** deyin. Render; PostgreSQL'i, uygulamayı ve API'yi birlikte kurar. Veritabanı tablosu (`prisma migrate deploy`) otomatik hazırlanır.
+3. Deploy bitince Render'ın verdiği adresi (ör. `https://mes-g-live.onrender.com`) **her iki bilgisayarda** açın.
+4. Ayarlar → **Ortak Canlı Veri** kartında durum **Canlı** olmalıdır. Bir bilgisayarda yaptığınız değişiklik yaklaşık 3 saniyede diğerinde görünür.
+
+> Ücretsiz Render servisi 15 dakika hareketsizlikten sonra uykuya geçebilir; ilk açılış 30-60 saniye sürebilir. Sonrasında normal hızda çalışır. Kalıcı kullanım için ücretli plan önerilir.
+
+## Nasıl çalışır?
+- **Tek servis modu:** Arayüz ve `/api/shared` aynı adresten yayınlanır. Giriş, token veya hesap gerekmez.
+- Veriler tarayıcıda hemen gösterilir, arka planda sunucuya yazılır; diğer bilgisayarlar aynı veriyi okur.
+- Çakışmada en yeni değişiklik korunur.
+- Tema, rol ve pano düzeni gibi kişisel tercihler eşitlenmez; her bilgisayarda yerel kalır.
+- Sunucu tanımlı değilse uygulama yerel demo modunda çalışır ve veriler yalnızca o tarayıcıda saklanır.
+
 ## Teknoloji
 - Frontend: React + TypeScript + Vite + Tailwind CSS (açık/koyu tema)
 - React Router, React Query, Recharts
-- Backend (Faz 3 iskeleti): Node.js + Express + Prisma + PostgreSQL (`server/`)
+- Backend: Node.js + Express + Prisma + PostgreSQL (`server/`)
 
 ## Çalıştırma (frontend)
 ```bash
@@ -41,19 +61,21 @@ Tüm veriler sentetik demodur. Simülasyon kayıtları "DEMO SİMÜLASYONU" olar
 
 Uygulama GitHub hesabı, token veya şifre istemez. İlk açılışta tüm modüllerin ortak demo verileri tarayıcıya yüklenir; adresi açan herkes pano ve modülleri dolu görür. Ayarlar → **Girişsiz Paylaşım** ile oluşturulan bağlantı, güncel tarayıcı verilerini başka bir kişiye hesap açmadan taşır. Bağlantı veriyi kendi içinde taşır; sunucuya kaydedilmez.
 
-## Ortak canlı veri (isteğe bağlı)
+## Ortak canlı veri
 
-`VITE_API_URL` tanımlıysa uygulama tarayıcı verilerini sunucudaki ortak çalışma alanıyla eşitler. Böylece herkes aynı demo verisini görür ve düzenleyebilir (yaklaşık 3 saniyede eşitlenir, giriş gerekmez). Sunucu adresi tanımlı değilse uygulama yerel demo modunda çalışmaya devam eder.
+### Tek servis (önerilen)
+`render.yaml` tek bir web servisi (`mes-g-live`) ve PostgreSQL (`mes-g-db`) tanımlar. Uygulama derlenmiş arayüzü kendisi sunar; tarayıcı `/api/shared` adresine aynı kökten erişir. `VITE_SHARED_MODE=true` bu modu etkinleştirir.
 
-Kurulum:
-1. Render → PostgreSQL (`mes-g-db`) ve Web Service (`server/`, `render.yaml`) oluşturun.
-2. İlk deploy'da `npx prisma migrate deploy` çalışır; ortak veri tablosu otomatik kurulur.
-3. Statik siteye `VITE_API_URL=https://mes-g-api.onrender.com` ortam değişkenini ekleyip yeniden deploy edin.
-4. Ayarlar → **Ortak Canlı Veri** kartında durum **Canlı** olmalıdır.
+### Ayrı API (eski kurulum)
+Arayüz ayrı bir statik sitede kalacaksa `VITE_API_URL=https://mes-g-api.onrender.com` tanımlanır. Bu durumda `CORS_ORIGIN` de statik sitenin adresi olmalıdır.
 
-Not: Bu çalışma alanı herkese açık demo verisidir; gerçek müşteri/üretim verisi veya gizli anahtar konmamalıdır.
+### Yerel demo
+İkisi de tanımlı değilse uygulama yerel demo modunda çalışır; veriler yalnızca o tarayıcıda saklanır.
+
+Not: Ortak çalışma alanı herkese açık demo verisidir; gerçek müşteri/üretim verisi veya gizli anahtar konmamalıdır.
 
 ## Render
-- Statik frontend: `npm install && npm run build`, yayın klasörü `./dist`, SPA rewrite `/* → /index.html`.
-- API (Faz 3): ayrı web servisi (`server/`), PostgreSQL veritabanı. Gizli anahtarlar Render env vars'ta (`.env.example`).
-- Gizli anahtarlar frontend koduna konmaz.
+- Tek servis: build `npm ci --include=dev && npm run build && cd server && npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy`, start `node server/dist/index.js`.
+- Sağlık kontrolü: `/health`.
+- Gizli anahtarlar (`DATABASE_URL`, `JWT_SECRET`, `SETUP_TOKEN`) Render env vars'ta tutulur; depoya konmaz.
+- Frontend'e yalnızca gizli olmayan `VITE_SHARED_MODE` veya `VITE_API_URL` gömülür.

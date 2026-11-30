@@ -1,4 +1,6 @@
 import "dotenv/config";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -6,6 +8,10 @@ import rateLimit from "express-rate-limit";
 import authRouter from "./routes/auth.js";
 import workOrdersRouter from "./routes/workOrders.js";
 import sharedRouter from "./routes/shared.js";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+// Tek servis modunda derlenmiş arayüz: server/dist/../../dist
+const clientDir = path.resolve(here, "../../dist");
 
 const app = express();
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
@@ -26,6 +32,16 @@ app.get("/health", (_req, res) => res.json({ ok: true, service: "mes-g-api", sha
 
 app.use("/api/auth", authRouter);
 app.use("/api/work-orders", workOrdersRouter);
+
+// Arayüz aynı sunucudan yayınlanıyorsa statik dosyaları ve SPA rotalarını sun.
+// Ayrı statik site kullanılıyorsa bu klasör yoktur; API normal çalışmaya devam eder.
+app.use(express.static(clientDir, { index: false }));
+app.get("*", (req, res, next) => {
+  if (req.path.startsWith("/api/") || req.path === "/health") return next();
+  return res.sendFile(path.join(clientDir, "index.html"), (err) => {
+    if (err) next();
+  });
+});
 
 app.use((_req, res) => res.status(404).json({ error: "Bulunamadı" }));
 

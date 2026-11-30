@@ -281,7 +281,8 @@ export default function Settings() {
             </span>
           </div>
           <p className="text-sm text-muted">
-            {API_BASE} adresine bağlı. Modül verileri ortak çalışma alanında saklanır ve tarayıcılar arasında eşitlenir.
+            {API_BASE ? `${API_BASE} adresine bağlı.` : "Bu siteye bağlı sunucu üzerinden çalışıyor."} Modül verileri
+            ortak çalışma alanında saklanır ve tarayıcılar arasında eşitlenir.
           </p>
         </div>
       )}

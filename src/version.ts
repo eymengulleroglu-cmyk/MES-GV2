@@ -7,7 +7,7 @@
  *  - Büyük yeniden yazım -> ilk sayı artar  (1.2.0 -> 2.0.0)
  */
 
-export const APP_VERSION = "1.11.1";
+export const APP_VERSION = "1.12.0";
 
 export interface Release {
   version: string;
@@ -17,6 +17,18 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: "1.12.0",
+    date: "30.11.2026",
+    title: "Tek Tıkla Ortak Canlı Veri",
+    items: [
+      "Arayüz ve API artık tek Render servisinden yayınlanabilir; ayrı statik site ve VITE_API_URL ayarı gerekmez.",
+      "render.yaml tek tıkla kurulum sunar: uygulama + API + PostgreSQL birlikte gelir, veritabanı tablosu otomatik hazırlanır.",
+      "İki bilgisayarda aynı adres açıldığında yapılan değişiklikler yaklaşık 3 saniyede diğerinde görünür; giriş/token gerekmez.",
+      "Derin bağlantılar (ör. /uretim/uretim-giris) tek servis modunda da doğrudan açılır.",
+      "Sunucusuz kullanım isteyenler için yerel demo ve girişsiz paylaşım bağlantısı aynen korunur.",
+    ],
+  },
   {
     version: "1.11.1",
     date: "30.11.2026",

@@ -1,13 +1,17 @@
 // İsteğe bağlı backend bağlantısı.
-// VITE_API_URL tanımlıysa uygulama API modunda çalışır; aksi halde demo (localStorage) modunda.
-export const API_BASE = (import.meta as any).env?.VITE_API_URL?.replace(/\/$/, "") ?? "";
+// - VITE_API_URL tanımlıysa ayrı API adresine bağlanır (eski kurulum).
+// - VITE_SHARED_MODE=true ise uygulama kendi sunucusundan yayınlanır; API aynı adrestedir.
+// - İkisi de yoksa demo (localStorage) modunda çalışır.
+const env = (import.meta as any).env ?? {};
+const SAME_ORIGIN_SHARED = env.VITE_SHARED_MODE === "true";
+export const API_BASE = env.VITE_API_URL?.replace(/\/$/, "") ?? "";
 
 export function isApiMode(): boolean {
-  return Boolean(API_BASE);
+  return Boolean(API_BASE) || SAME_ORIGIN_SHARED;
 }
 
 export async function apiFetch(path: string, init?: RequestInit): Promise<any> {
-  if (!API_BASE) throw new Error("API modu kapalı (VITE_API_URL tanımlı değil).");
+  if (!isApiMode()) throw new Error("API modu kapalı (sunucu adresi tanımlı değil).");
   // Oturum httpOnly cookie ile taşınır; token JS tarafından okunmaz/localStorage'a yazılmaz.
   const res = await fetch(API_BASE + path, {
     ...init,
