@@ -13,6 +13,7 @@ import DowntimeScrap from "./pages/DowntimeScrap";
 import ModuleCrud from "./pages/ModuleCrud";
 import {
   AlarmMerkezi,
+  AiAsistan,
   Andon,
   IzlenebilirlikSorgu,
   KayipAnalizi,
@@ -60,6 +61,7 @@ async function boot() {
                 <Route path="planlama" element={<Deferred><Planlama /></Deferred>} />
                 <Route path="andon" element={<Deferred><Andon /></Deferred>} />
                 <Route path="alarmlar" element={<Deferred><AlarmMerkezi /></Deferred>} />
+                <Route path="ai-asistan" element={<Deferred><AiAsistan /></Deferred>} />
                 <Route path="emirler" element={<WorkOrders />} />
                 <Route path="emirler/:id" element={<Deferred><WorkOrderDetail /></Deferred>} />
                 <Route path="is-merkezleri" element={<WorkCenters />} />

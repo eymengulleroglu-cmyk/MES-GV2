@@ -8,6 +8,8 @@ import rateLimit from "express-rate-limit";
 import authRouter from "./routes/auth.js";
 import workOrdersRouter from "./routes/workOrders.js";
 import sharedRouter from "./routes/shared.js";
+import aiRouter from "./routes/ai.js";
+import automationRouter from "./routes/automation.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Tek servis modunda derlenmiş arayüz: server/dist/../../dist
@@ -32,6 +34,12 @@ app.get("/health", (_req, res) => res.json({ ok: true, service: "mes-g-api", sha
 
 app.use("/api/auth", authRouter);
 app.use("/api/work-orders", workOrdersRouter);
+
+// Yapay zeka ve otomasyon: LLM anahtarı/n8n adresi yalnızca sunucuda tutulur.
+const aiLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
+app.use("/api/ai", aiLimiter, aiRouter);
+const automationLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+app.use("/api/automation", automationLimiter, automationRouter);
 
 // Arayüz aynı sunucudan yayınlanıyorsa statik dosyaları ve SPA rotalarını sun.
 // Ayrı statik site kullanılıyorsa bu klasör yoktur; API normal çalışmaya devam eder.

@@ -90,6 +90,9 @@ const sections: { title: string; groups: NavGroup[] }[] = [
         { to: "/raporlar/kalite", label: "Kalite" },
         { to: "/raporlar/kayip-analizi", label: "Kayıp Analizi" },
       ] },
+      { title: "Yapay Zeka", tone: "raporlar", items: [
+        { to: "/ai-asistan", label: "AI Asistan (RAG)" },
+      ] },
       { title: "Yönetim", tone: "yonetim", items: [
         { to: "/yonetim/kullanicilar", label: "Kullanıcılar" },
         { to: "/yonetim/musteriler", label: "Müşteriler" },

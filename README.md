@@ -47,7 +47,35 @@ npm run dev
 ```
 Detaylar: `server/README.md`. Render kurulumu için `render.yaml` ve `.env.example` dosyalarına bakın.
 
+## Yapay Zeka, RAG ve n8n (isteğe bağlı)
+
+Yeni **Yapay Zeka → AI Asistan** sayfası, demo verilerinizde arama yapıp
+**kaynak göstererek** yanıt verir (RAG). Üç katman birbirinden bağımsızdır:
+
+| Katman | Gerekli mi? | Ne yapar? |
+| --- | --- | --- |
+| Yerel RAG | Her zaman açık | Duruş, fire, OEE, stok, kalite, geciken iş emri gibi soruları demo verisinde arar; kaynak listeler. |
+| LLM | İsteğe bağlı | Sunucuda `AI_API_KEY` varsa bulunan kayıtları doğal Türkçe yanıta çevirir. Yoksa yerel moda düşer. |
+| n8n | İsteğe bağlı | Sunucuda `N8N_WEBHOOK_URL` varsa alarm/gecikme/rapor olaylarını otomasyona gönderir. |
+
+Kurulum gerekmez: anahtar tanımlamazsanız AI Asistan **Yerel RAG** olarak
+çalışır. Anahtarlar yalnızca sunucu ortam değişkenlerinde tutulur, tarayıcıya
+ve depoya konmaz.
+
+```env
+# Sunucu (opsiyonel)
+AI_API_KEY=sk-...                        # LLM'i etkinleştirir
+AI_BASE_URL=https://api.openai.com/v1    # OpenAI uyumlu servis (OpenRouter, Groq, Ollama…)
+AI_MODEL=gpt-4o-mini
+N8N_WEBHOOK_URL=https://n8n.example.com/webhook/mes-g
+N8N_WEBHOOK_SECRET=paylasilan-anahtar
+```
+
+Kavramların ayrıntılı açıklaması, mimari ve sunum soruları:
+[`docs/rag-llm-n8n.md`](docs/rag-llm-n8n.md).
+
 ## Modüller
+- Yapay Zeka: AI Asistan (RAG, isteğe bağlı LLM ve n8n)
 - Üretim: Planlama, Siparişler, Ürünler, Müşteriler, İş Emirleri, Üretim Girişi, Üretim Takibi, Vardiya Planı, Üretim Simülasyonu (Demo), Andon Panosu, Olay & Alarm Merkezi
 - Makine: İş Merkezleri, Makine Listesi, Arıza Nedenleri, Bakım Planları, OEE, Duruş & Fire
 - Kalite: Kontrol Parametreleri, Kalite Ölçüm Kayıtları, Hata Türleri, SPC
@@ -77,5 +105,7 @@ Not: Ortak çalışma alanı herkese açık demo verisidir; gerçek müşteri/ü
 ## Render
 - Tek servis: build `npm ci --include=dev && npm run build && cd server && npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy`, start `node server/dist/index.js`.
 - Sağlık kontrolü: `/health`.
-- Gizli anahtarlar (`DATABASE_URL`, `JWT_SECRET`, `SETUP_TOKEN`) Render env vars'ta tutulur; depoya konmaz.
+- Gizli anahtarlar (`DATABASE_URL`, `JWT_SECRET`, `SETUP_TOKEN`, `AI_API_KEY`, `N8N_WEBHOOK_URL`) Render env vars'ta tutulur; depoya konmaz.
 - Frontend'e yalnızca gizli olmayan `VITE_SHARED_MODE` veya `VITE_API_URL` gömülür.
+- AI ve otomasyon rotaları hız sınırlıdır: `/api/ai` dakikada 30, `/api/automation` dakikada 20 istek.
+- LLM anahtarı yoksa `/api/ai/chat` 501, n8n adresi yoksa `/api/automation/notify` 503 döner; arayüz yerel moda düşer.

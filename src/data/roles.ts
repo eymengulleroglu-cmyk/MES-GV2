@@ -23,8 +23,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 // Hangi menü grupları hangi rollerde görünür
 export const ROLE_GROUPS: Record<Role, string[]> = {
   admin: ["*"],
-  planner: ["Planlama", "Üretim", "Canlı İzleme", "Stok", "İzlenebilirlik", "Raporlar"],
-  operator: ["Üretim", "Canlı İzleme", "Kalite"],
-  maintenance: ["Makine", "Canlı İzleme"],
-  quality: ["Kalite", "İzlenebilirlik", "Raporlar"],
+  planner: ["Planlama", "Üretim", "Canlı İzleme", "Stok", "İzlenebilirlik", "Raporlar", "Yapay Zeka"],
+  operator: ["Üretim", "Canlı İzleme", "Kalite", "Yapay Zeka"],
+  maintenance: ["Makine", "Canlı İzleme", "Yapay Zeka"],
+  quality: ["Kalite", "İzlenebilirlik", "Raporlar", "Yapay Zeka"],
 };

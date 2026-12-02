@@ -14,6 +14,7 @@ export const AlarmMerkezi = lazy(() => import("./AlarmMerkezi"));
 export const Planlama = lazy(() => import("./Planlama"));
 export const KayipAnalizi = lazy(() => import("./KayipAnalizi"));
 export const IzlenebilirlikSorgu = lazy(() => import("./IzlenebilirlikSorgu"));
+export const AiAsistan = lazy(() => import("./AiAsistan"));
 
 function PageFallback() {
   return <div className="card p-6 text-sm text-muted" role="status" aria-live="polite">Sayfa yükleniyor…</div>;

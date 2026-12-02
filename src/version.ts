@@ -7,7 +7,7 @@
  *  - Büyük yeniden yazım -> ilk sayı artar  (1.2.0 -> 2.0.0)
  */
 
-export const APP_VERSION = "1.12.0";
+export const APP_VERSION = "1.13.0";
 
 export interface Release {
   version: string;
@@ -17,6 +17,19 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: "1.13.0",
+    date: "02.12.2026",
+    title: "Yapay Zeka Asistanı: RAG, LLM ve n8n",
+    items: [
+      "Yeni Yapay Zeka → AI Asistan sayfası eklendi: demo verilerinde arama yapıp kaynak göstererek yanıtlar (RAG).",
+      "Anahtar gerekmez: LLM tanımlı değilse yerel RAG ve kural tabanlı özetle çalışır; uygulamanın geri kalanı etkilenmez.",
+      "İsteğe bağlı LLM: sunucuda AI_API_KEY (OpenAI uyumlu AI_BASE_URL / AI_MODEL) tanımlanırsa yanıtlar doğal dille üretilir.",
+      "İsteğe bağlı n8n: N8N_WEBHOOK_URL tanımlanırsa kritik alarm, geciken iş emri ve günlük rapor gibi olaylar otomasyona gönderilebilir.",
+      "API anahtarları ve webhook adresi yalnızca sunucu ortam değişkenlerinde tutulur; tarayıcıya veya depoya konmaz.",
+      "AI sayfası LLM/n8n durumunu rozetlerle gösterir; bağlı değilse açıklayıcı mesaj verir.",
+    ],
+  },
   {
     version: "1.12.0",
     date: "30.11.2026",

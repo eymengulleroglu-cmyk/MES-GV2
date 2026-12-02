@@ -42,8 +42,41 @@ API: http://localhost:4000/health
 - CORS bu rota için tüm kaynaklara açıktır; gizli veri konmamalıdır.
 - `prisma migrate deploy` yeni `20261130000000_shared_documents` migration'ını uygular. Elle SQL çalıştırmanız gerekmez.
 
+## Yapay zeka ve otomasyon (isteğe bağlı)
+
+İki rota grubu eklendi; ikisi de **anahtarsız çalışmaya devam eder**.
+
+### LLM köprüsü — `/api/ai`
+- `GET /api/ai/status` → `{ llm, model, automation }` (anahtar döndürmez).
+- `POST /api/ai/chat` → `{ question, context[] }` alır, OpenAI uyumlu modele iletir.
+- `AI_API_KEY` yoksa **501** döner; arayüz yerel RAG moduna düşer.
+- Anahtar ve model yalnızca sunucuda: `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`.
+- Sağlayıcı hata verirse **502** döner; tarayıcı yine yerel moda düşer.
+- Dakikada 30 istek, 30 saniye zaman aşımı, en fazla 12 bağlam kaydı.
+
+### n8n köprüsü — `/api/automation`
+- `GET /api/automation/status` → `{ automation }`.
+- `POST /api/automation/notify` → `{ event, payload }` olayını webhook'a iletir.
+- `N8N_WEBHOOK_URL` yoksa **503** döner; uygulama normal çalışır.
+- `N8N_WEBHOOK_SECRET` varsa `X-MESG-Secret` başlığıyla gönderilir.
+- İzinli olaylar: `test`, `alarm`, `kritik-durus`, `fire-limiti`, `stok-kritik`,
+  `is-emri-gecikme`, `gunluk-rapor`, `vardiya-devir`.
+- Dakikada 20 istek, 10 saniye zaman aşımı.
+
+Örnek ortam değişkenleri:
+
+```env
+AI_API_KEY=sk-...
+AI_BASE_URL=https://api.openai.com/v1
+AI_MODEL=gpt-4o-mini
+N8N_WEBHOOK_URL=https://n8n.example.com/webhook/mes-g
+N8N_WEBHOOK_SECRET=paylasilan-anahtar
+```
+
+Ayrıntılı açıklama: [`../docs/rag-llm-n8n.md`](../docs/rag-llm-n8n.md).
+
 ## Güvenlik notları
-- Gizli anahtarlar (JWT_SECRET, DATABASE_URL) yalnızca Render env vars'ta; depoya konmaz.
+- Gizli anahtarlar (JWT_SECRET, DATABASE_URL, AI_API_KEY, N8N_WEBHOOK_URL) yalnızca Render env vars'ta; depoya konmaz.
 - Frontend'de yalnızca gizli olmayan `VITE_API_URL` veya `VITE_SHARED_MODE` bulunur.
 - Her tablo `tenantId` ile izole; JWT tenantId taşır.
 - Tüm yazma işlemleri AuditLog'a kaydedilir.
