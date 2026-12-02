@@ -1,7 +1,9 @@
 /**
  * Üretim Simülasyonu v2 — TÜM MODÜLLER
  * --------------------------------------
- * "Üretime başla" ile fabrika gerçek zamanlı (normal üretim hızında) canlanır.
+ * "Üretime başla" ile fabrika gerçek üretim çevrim süreleriyle canlanır.
+ * Her parça çevrim süresi (sn/parça) dolunca tek tek tamamlanır; demo için
+ * zaman 20× hızlandırılır (bkz. cycle.ts).
  * Simülasyon yeni veri uydurmaz; uygulamanın TÜM modüllerini birbirine bağlar:
  *
  *  ÜRETİM:  Ürünler · Siparişler · İş Emirleri · Üretim Girişi · Üretim Takibi
@@ -18,6 +20,7 @@
 
 import { store } from "./store";
 import { MODULES } from "./modules";
+import { cycleSecondsFor, partsPerTick } from "./cycle";
 import type { WorkCenter } from "./types";
 
 const TICK_MS = 1000;
@@ -124,6 +127,8 @@ const pauseMeta: Record<string, { recId: string | null; prevStatus: string; kind
 const runtime: Record<string, number> = {};
 /** İş emri -> üretim girişi birikimi (adet) */
 const ugrAccum: Record<string, number> = {};
+/** İş emri -> tamamlanmaya biriken kesirli parça (çevrim süresi) */
+const partProgress: Record<string, number> = {};
 /** Stok kodu -> sevkiyat zamanı */
 const restockAt: Record<string, number> = {};
 /** Bekleyen lot onayları */
@@ -336,13 +341,26 @@ function produce(track: any[], changed: Set<string>): void {
       }
     }
 
-    // Normal üretim hızı: hedef ~150 sn'de biter (hız çarpanı ile)
-    const rate = Math.max(1, Math.round(target / 150)) * speed;
-    const qty = Math.max(1, Math.round(rate * (0.7 + Math.random() * 0.6)));
-    produced = target > 0 ? Math.min(target, produced + qty) : produced + qty;
+    // Gerçekçi üretim: her parça çevrim süresi dolunca tek tek tamamlanır.
+    // Kesirli ilerleme biriktirilir; adetlar 20/34 gibi sıçramaz.
+    const cycle = cycleSecondsFor(product, row.cycle);
+    row.cycle = cycle;
+    producingSet.add(machine);
+
+    const woCode = String(row.workOrder ?? "");
+    partProgress[woCode] = (partProgress[woCode] ?? 0) + partsPerTick(cycle, speed);
+    const completed = Math.floor(partProgress[woCode]);
+    if (completed <= 0) continue;
+    partProgress[woCode] -= completed;
+
+    const qty = target > 0 ? Math.min(completed, target - produced) : completed;
+    if (qty <= 0) {
+      partProgress[woCode] = 0;
+      continue;
+    }
+    produced += qty;
     row.produced = produced;
     stats.produced += qty;
-    producingSet.add(machine);
 
     // Stok akışı: hammadde tüket + yarı mamul üret
     if (flow) {
@@ -367,7 +385,6 @@ function produce(track: any[], changed: Set<string>): void {
     changed.add(K.store);
 
     // Biriken üretim girişi (Üretim Girişi modülü)
-    const woCode = String(row.workOrder ?? "");
     ugrAccum[woCode] = (ugrAccum[woCode] || 0) + qty;
   }
 
@@ -750,6 +767,7 @@ function autoShift(track: any[], changed: Set<string>): void {
 
   // Yeni vardiya: üretim planı yenilenir (stok, sipariş, lot geçmişi korunur)
   stats.shift++;
+  for (const key of Object.keys(partProgress)) delete partProgress[key];
   track.forEach((r, i) => {
     r.produced = 0;
     r.status = i < 4 ? "Üretimde" : "Planlandı";

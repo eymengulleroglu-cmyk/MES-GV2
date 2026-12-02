@@ -7,6 +7,7 @@ import {
   isRunning, getSpeed, setSimSpeed, getEvents, getStats,
   startSim, stopSim, subscribeSim, type SimEvent,
 } from "../data/simulation";
+import { DEMO_TIME_SCALE, cycleSecondsFor, formatDuration, remainingSeconds } from "../data/cycle";
 import { MODULES } from "../data/modules";
 
 function readRows(key: string): any[] {
@@ -162,7 +163,8 @@ export default function Simulasyon() {
           ))}
         </div>
         <span className="text-xs text-muted">
-          1x = gerçek zaman. Tüm emirler bitince otomatik olarak yeni vardiya başlar.
+          Çevrim süreleri gerçek üretim süreleridir; demo {DEMO_TIME_SCALE}× hızlandırılmıştır.
+          1x'te 1 saniye ≈ {DEMO_TIME_SCALE} üretim saniyesi. Tüm emirler bitince yeni vardiya başlar.
         </span>
       </div>
 
@@ -202,6 +204,8 @@ export default function Simulasyon() {
               const produced = Number(r.produced) || 0;
               const pct = target > 0 ? Math.min(100, Math.round((produced / target) * 100)) : 0;
               const isActive = String(r.status) === "Üretimde";
+              const cycle = cycleSecondsFor(String(r.product ?? ""), r.cycle);
+              const remaining = Math.max(0, target - produced);
               return (
                 <div key={i} className="border-b pb-2" style={{ borderColor: "var(--border)" }}>
                   <div className="flex items-center justify-between text-sm gap-2">
@@ -217,6 +221,14 @@ export default function Simulasyon() {
                   </div>
                   <div className="mt-1.5 h-2 rounded-full overflow-hidden" style={{ backgroundColor: "var(--surface-2)" }}>
                     <div className="h-full rounded-full transition-all" style={{ width: pct + "%", backgroundColor: isActive ? "var(--accent)" : "var(--text-muted)" }} />
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted">
+                    <span>Çevrim {cycle} sn/parça</span>
+                    {isActive && remaining > 0 && (
+                      <span>
+                        kalan {remaining.toLocaleString("tr-TR")} · tahmini {formatDuration(remainingSeconds(remaining, cycle, speed))}
+                      </span>
+                    )}
                   </div>
                 </div>
               );
@@ -395,7 +407,7 @@ export default function Simulasyon() {
             <li className="text-muted">· Siparişler — mamul hazır olunca sevke hazırlanır</li>
             <li className="text-muted">· İş Emirleri — adetler ve tamamlanma</li>
             <li className="text-muted">· Üretim Girişi — operatör kayıtları (100 adette bir)</li>
-            <li className="text-muted">· Üretim Takibi — canlı üretim satırları</li>
+            <li className="text-muted">· Üretim Takibi — canlı üretim ve çevrim süreleri</li>
           </ul>
           <ul className="space-y-1">
             <li className="font-semibold" style={{ color: "var(--accent)" }}>Makine &amp; Kalite</li>

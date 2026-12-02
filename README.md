@@ -94,6 +94,8 @@ Kavramların ayrıntılı açıklaması, mimari ve sunum soruları:
 ## Demo verisi ve girişsiz paylaşım
 Tüm veriler sentetik demodur. Simülasyon kayıtları "DEMO SİMÜLASYONU" olarak etiketlenir. Ayarlar ekranından sıfırlanabilir (onaylı). Gerçek müşteri/tedarikçi verisi kullanılmaz.
 
+Simülasyonda üretim adetleri rastgele sıçramaz; her parça ürünün **çevrim süresi** (Flanş 75, Çelik Mil 90, Motor Braketi 45, Alüminyum Gövde 120, Rulman Yatağı 60 sn/parça) dolunca tek tek tamamlanır. Çevrim süreleri gerçek üretim süreleridir; demo izlenebilir kalsın diye zaman 20× hızlandırılmıştır (1x hızda 1 gerçek saniye ≈ 20 üretim saniyesi). Canlı İş Emirleri kartında çevrim süresi, kalan adet ve tahmini bitiş süresi görünür.
+
 Uygulama GitHub hesabı, token veya şifre istemez. İlk açılışta tüm modüllerin ortak demo verileri tarayıcıya yüklenir; adresi açan herkes pano ve modülleri dolu görür. Ayarlar → **Girişsiz Paylaşım** ile oluşturulan bağlantı, güncel tarayıcı verilerini başka bir kişiye hesap açmadan taşır. Bağlantı veriyi kendi içinde taşır; sunucuya kaydedilmez.
 
 Paylaşım bağlantısı her zaman sitenin kök adresine (`https://adres/#paylasim=...`) işaret eder. Böylece `/ayarlar` gibi derin bir yolun sunucuda ayrıca karşılanması gerekmez ve statik barındırmalarda "NOT FOUND" oluşmaz. Bağlantı bir mesaj uygulamasında bölünür veya tarayıcıda açılmazsa, **Ayarlar → Girişsiz Paylaşım → “Bağlantıyı Yapıştır ve Yükle”** alanına tamamını yapıştırarak veriler doğrudan içe aktarılabilir. `localhost`/özel ağ adresinden oluşturulan bağlantılar yalnızca o bilgisayarda açılır; başka cihaz için yayınlanmış adres kullanılmalıdır.

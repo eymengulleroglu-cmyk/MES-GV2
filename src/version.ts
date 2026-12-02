@@ -7,7 +7,7 @@
  *  - Büyük yeniden yazım -> ilk sayı artar  (1.2.0 -> 2.0.0)
  */
 
-export const APP_VERSION = "1.15.0";
+export const APP_VERSION = "1.16.0";
 
 export interface Release {
   version: string;
@@ -17,6 +17,18 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: "1.16.0",
+    date: "02.12.2026",
+    title: "Gerçekçi Simülasyon: Çevrim Süresiyle Tek Tek Üretim",
+    items: [
+      "Simülasyonda üretilen adetler artık 20/34/36 gibi sıçramıyor; her parça çevrim süresi dolunca tek tek tamamlanıyor.",
+      "Üretim Takibi tablosuna 'Çevrim (sn)' kolonu eklendi: Flanş 75, Çelik Mil 90, Motor Braketi 45, Alüminyum Gövde 120, Rulman Yatağı 60 sn/parça.",
+      "Canlı İş Emirleri kartında her emrin çevrim süresi, kalan adedi ve tahmini bitiş süresi gösteriliyor.",
+      "Çevrim süreleri gerçek üretim süreleridir; demo izlenebilir kalsın diye zaman 20× hızlandırıldı. Hız 1x/2x/4x olarak seçilebilir.",
+      "Eski kayıtlarda çevrim süresi yoksa ürün adına göre otomatik atanır; mevcut veriler ve adresler korunur.",
+    ],
+  },
   {
     version: "1.15.0",
     date: "02.12.2026",
