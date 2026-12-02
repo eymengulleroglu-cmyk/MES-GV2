@@ -36,8 +36,9 @@ import "./index.css";
 
 async function boot() {
   // Paylaşım bağlantısıyla gelindiyse veriyi içe aktar, sayfayı bir kez tazele.
-  const shared = await applyShareFromUrl();
-  if (shared) {
+  // Bağlantı okunamazsa hata AppShell'de gösterilir; uygulama açılmaya devam eder.
+  const share = await applyShareFromUrl();
+  if (share.status === "ok") {
     window.location.replace(window.location.pathname + window.location.search);
     return;
   }

@@ -3,7 +3,7 @@ import { useTheme } from "../components/ThemeProvider";
 import { useQueryClient } from "@tanstack/react-query";
 import { store } from "../data/store";
 import { getSharedStatus } from "../data/shared";
-import { createShareUrl } from "../data/share";
+import { createShareUrl, importShareText, isLocalOnlyHost } from "../data/share";
 import { useCollabStatus, syncCollabNow, resetCollab } from "../data/collab";
 import { APP_VERSION, CHANGELOG } from "../version";
 import { getRole, setRole, ROLE_LABELS, type Role } from "../data/roles";
@@ -22,8 +22,12 @@ export default function Settings() {
   const [shareUrl, setShareUrl] = useState("");
   const [shareBusy, setShareBusy] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [pasteValue, setPasteValue] = useState("");
+  const [pasteBusy, setPasteBusy] = useState(false);
+  const [pasteMessage, setPasteMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const localOnly = isLocalOnlyHost();
 
   const reset = () => setPendingReset(true);
   const doReset = async () => {
@@ -109,6 +113,22 @@ export default function Settings() {
       setNote("Paylaşım bağlantısı panoya kopyalandı.");
     } catch {
       setNote("Kopyalama engellendi; bağlantı alanını seçip elle kopyalayın.");
+    }
+  };
+
+  const doImportPasted = async () => {
+    if (!pasteValue.trim()) return;
+    setPasteBusy(true);
+    setPasteMessage(null);
+    const result = await importShareText(pasteValue);
+    setPasteBusy(false);
+    if (result.status === "ok") {
+      setPasteMessage({ kind: "ok", text: "Veriler yüklendi. Sayfa yenileniyor..." });
+      setTimeout(() => window.location.reload(), 700);
+    } else if (result.status === "error") {
+      setPasteMessage({ kind: "error", text: result.message });
+    } else {
+      setPasteMessage({ kind: "error", text: "Yapıştırılan metinde paylaşım bağlantısı bulunamadı." });
     }
   };
 
@@ -253,6 +273,17 @@ export default function Settings() {
           )}
         </div>
 
+        {localOnly && (
+          <div
+            className="rounded-md p-3 text-xs"
+            style={{ backgroundColor: "color-mix(in srgb, var(--warning) 16%, transparent)", color: "var(--text)" }}
+          >
+            <strong>Önemli:</strong> Uygulama şu an yerel adreste (<code>{window.location.host}</code>) çalışıyor.
+            Oluşturulan bağlantı yalnızca bu bilgisayarda açılır. Başka cihazda açmak için uygulamanın yayınlanmış
+            (Render) adresinden paylaşım bağlantısı oluşturun.
+          </div>
+        )}
+
         {shareUrl && (
           <div className="space-y-1">
             <label htmlFor="share-url" className="text-xs font-semibold">Paylaşım bağlantısı</label>
@@ -265,9 +296,44 @@ export default function Settings() {
             />
             <p className="text-xs text-muted">
               Bağlantı uzun olabilir; mesaj uygulamasında tamamını kopyalayın. Veriler sentetik demodur.
+              Bağlantı açılmazsa aşağıdaki yapıştırma alanını kullanın.
             </p>
           </div>
         )}
+
+        <div className="border-t pt-3 space-y-2" style={{ borderColor: "var(--border)" }}>
+          <label htmlFor="share-paste" className="text-xs font-semibold block">
+            Bağlantı açılmıyorsa: paylaşım bağlantısını buraya yapıştırın
+          </label>
+          <textarea
+            id="share-paste"
+            rows={2}
+            value={pasteValue}
+            onChange={(e) => { setPasteValue(e.target.value); setPasteMessage(null); }}
+            placeholder="https://.../#paylasim=... veya paylasim=..."
+            className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-mono"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={doImportPasted}
+              disabled={pasteBusy || !pasteValue.trim()}
+              className="btn-ghost"
+            >
+              <Upload size={14} /> {pasteBusy ? "Yükleniyor..." : "Yapıştırılan Bağlantıyı Yükle"}
+            </button>
+            {pasteValue && (
+              <button onClick={() => { setPasteValue(""); setPasteMessage(null); }} className="btn-ghost !px-2 !py-1 text-xs">
+                Temizle
+              </button>
+            )}
+          </div>
+          {pasteMessage && (
+            <p className="text-xs" style={{ color: pasteMessage.kind === "ok" ? "var(--success)" : "var(--danger)" }}>
+              {pasteMessage.text}
+            </p>
+          )}
+        </div>
+
         {note && <p className="text-xs" style={{ color: "var(--success)" }}>{note}</p>}
       </div>
 

@@ -4,10 +4,11 @@ import { Logo } from "../components/Logo";
 import Splash from "../components/Splash";
 import GlobalSearch from "../components/GlobalSearch";
 import { APP_VERSION } from "../version";
-import { Moon, Sun, ChevronDown, ChevronRight, ChevronLeft } from "lucide-react";
+import { Moon, Sun, ChevronDown, ChevronRight, ChevronLeft, AlertTriangle, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAlarmCount } from "../data/alarms";
 import { getRole, setRole, ROLE_GROUPS, ROLE_LABELS, type Role } from "../data/roles";
+import { clearLastShareError, getLastShareError } from "../data/share";
 
 type NavTone = "planlama" | "uretim" | "live" | "makine" | "kalite" | "stok" | "izlenebilirlik" | "raporlar" | "yonetim";
 
@@ -209,6 +210,7 @@ export function AppShell() {
     return typeof window !== "undefined" && window.innerWidth < 1100;
   });
   const [role, setRoleState] = useState<Role>(() => getRole());
+  const [shareError, setShareError] = useState<string | null>(() => getLastShareError());
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
 
@@ -332,6 +334,30 @@ export function AppShell() {
 
       <main className="flex-1 min-w-0 overflow-auto h-screen pb-16 md:pb-0">
         <div className="max-w-6xl mx-auto p-4 md:p-6">
+          {shareError && (
+            <div
+              role="alert"
+              className="card p-4 mb-4 flex items-start gap-3"
+              style={{ borderColor: "var(--danger)" }}
+            >
+              <AlertTriangle size={18} style={{ color: "var(--danger)" }} className="shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold" style={{ color: "var(--danger)" }}>Paylaşım bağlantısı yüklenemedi</p>
+                <p className="text-xs text-muted mt-1">{shareError}</p>
+                <p className="text-xs text-muted mt-1">
+                  Bağlantının tamamını kopyalayıp <strong>Ayarlar → Girişsiz Paylaşım → “Bağlantı açılmıyorsa”</strong> alanına
+                  yapıştırın ve <strong>“Yapıştırılan Bağlantıyı Yükle”</strong> deyin.
+                </p>
+              </div>
+              <button
+                onClick={() => { clearLastShareError(); setShareError(null); }}
+                className="btn-ghost !px-2 !py-1 shrink-0"
+                aria-label="Uyarıyı kapat"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
           <Outlet />
         </div>
       </main>

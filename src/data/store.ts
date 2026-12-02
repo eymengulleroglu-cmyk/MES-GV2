@@ -111,15 +111,36 @@ function seed(): DemoData {
 let data: DemoData = load();
 
 function load(): DemoData {
+  const fresh = seed();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as DemoData;
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<DemoData> | null;
+      if (parsed && typeof parsed === "object") {
+        // Eski/eksik paylaşım verisi eksik listeleri yüzünden uygulamayı
+        // çökertmesin: yalnızca eksik olan bölümler demo başlangıcıyla tamamlanır.
+        const merged: DemoData = {
+          workCenters: Array.isArray(parsed.workCenters) ? parsed.workCenters : fresh.workCenters,
+          workOrders: Array.isArray(parsed.workOrders) ? parsed.workOrders : fresh.workOrders,
+          downtimes: Array.isArray(parsed.downtimes) ? parsed.downtimes : fresh.downtimes,
+          scraps: Array.isArray(parsed.scraps) ? parsed.scraps : fresh.scraps,
+        };
+        if (
+          merged.workCenters !== parsed.workCenters ||
+          merged.workOrders !== parsed.workOrders ||
+          merged.downtimes !== parsed.downtimes ||
+          merged.scraps !== parsed.scraps
+        ) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        }
+        return merged;
+      }
+    }
   } catch {
     /* ignore */
   }
-  const s = seed();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-  return s;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+  return fresh;
 }
 
 function save() {

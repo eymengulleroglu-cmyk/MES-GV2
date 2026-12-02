@@ -1,11 +1,12 @@
 {
   "name": "mes-g",
   "private": true,
-  "version": "1.14.0",
+  "version": "1.15.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "postbuild": "node scripts/copy-404.mjs",
     "test": "vitest run",
     "lint": "oxlint",
     "preview": "vite preview"

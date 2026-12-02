@@ -85,4 +85,14 @@ describe("MES-G veri katmanı", () => {
     const total = store.getWorkOrders().reduce((s, w) => s + w.producedQty, 0);
     expect(total).toBe(3830);
   });
+
+  it("eksik paylaşım verisindeki boş listeleri demo başlangıcıyla tamamlar", () => {
+    localStorage.setItem("mesg-data-v7", JSON.stringify({ workOrders: [] }));
+    const data = store.reloadFromStorage();
+    expect(data.workOrders).toEqual([]);
+    expect(data.workCenters.length).toBe(9);
+    expect(data.downtimes.length).toBe(8);
+    expect(data.scraps.length).toBe(9);
+    expect(() => store.getDowntimes()).not.toThrow();
+  });
 });

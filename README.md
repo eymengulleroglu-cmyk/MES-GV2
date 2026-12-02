@@ -96,6 +96,10 @@ Tüm veriler sentetik demodur. Simülasyon kayıtları "DEMO SİMÜLASYONU" olar
 
 Uygulama GitHub hesabı, token veya şifre istemez. İlk açılışta tüm modüllerin ortak demo verileri tarayıcıya yüklenir; adresi açan herkes pano ve modülleri dolu görür. Ayarlar → **Girişsiz Paylaşım** ile oluşturulan bağlantı, güncel tarayıcı verilerini başka bir kişiye hesap açmadan taşır. Bağlantı veriyi kendi içinde taşır; sunucuya kaydedilmez.
 
+Paylaşım bağlantısı her zaman sitenin kök adresine (`https://adres/#paylasim=...`) işaret eder. Böylece `/ayarlar` gibi derin bir yolun sunucuda ayrıca karşılanması gerekmez ve statik barındırmalarda "NOT FOUND" oluşmaz. Bağlantı bir mesaj uygulamasında bölünür veya tarayıcıda açılmazsa, **Ayarlar → Girişsiz Paylaşım → “Bağlantıyı Yapıştır ve Yükle”** alanına tamamını yapıştırarak veriler doğrudan içe aktarılabilir. `localhost`/özel ağ adresinden oluşturulan bağlantılar yalnızca o bilgisayarda açılır; başka cihaz için yayınlanmış adres kullanılmalıdır.
+
+Statik barındırma (GitHub Pages gibi) için derleme sonunda `dist/404.html` üretilir; sunucu tarafı yönlendirmesi olmayan ortamlarda derin bağlantılar da uygulamayı açar.
+
 ## Ortak canlı veri
 
 ### Tek servis (önerilen)

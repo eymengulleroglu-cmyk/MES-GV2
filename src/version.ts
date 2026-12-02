@@ -7,7 +7,7 @@
  *  - Büyük yeniden yazım -> ilk sayı artar  (1.2.0 -> 2.0.0)
  */
 
-export const APP_VERSION = "1.14.0";
+export const APP_VERSION = "1.15.0";
 
 export interface Release {
   version: string;
@@ -17,6 +17,21 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: "1.15.0",
+    date: "02.12.2026",
+    title: "Paylaşım Bağlantısı Düzeltmesi: NOT FOUND ve Kopyala-Yapıştır",
+    items: [
+      "Paylaşım bağlantısı artık her zaman sitenin kök adresine (#paylasim=...) işaret ediyor; /ayarlar gibi derin yollar yüzünden oluşan 'NOT FOUND' hatası giderildi.",
+      "Ayarlar → Girişsiz Paylaşım'a 'Bağlantıyı Yapıştır ve Yükle' alanı eklendi; bağlantı tarayıcıda açılamasa bile veriler doğrudan içe aktarılabilir.",
+      "Paylaşım bağlantısı okunamazsa artık sessizce yok sayılmıyor; nedeni ve çözümü üstte uyarı olarak gösteriliyor.",
+      "Mesaj uygulaması # karakterini %23 yapsa bile belirteç adresin yolundan/sorgusundan kurtarılıp içe aktarılıyor.",
+      "Yerel (localhost) adreste oluşturulan bağlantıların yalnızca o bilgisayarda açılacağı Ayarlar ekranında uyarı olarak belirtiliyor.",
+      "Sohbet uygulamalarında bozulma riskini azaltmak için bağlantı belirteci `_` yerine güvenli karakterlerle üretiliyor; eski bağlantılar da çalışmaya devam ediyor.",
+      "Statik barındırma (GitHub Pages gibi) için derlemede 404.html geri dönüşü üretiliyor; derin bağlantılar uygulamayı açıyor.",
+      "Eksik/bozuk paylaşım verisiyle gelen bağlantılar uygulamayı çökertmiyor; eksik veri bölümleri demo başlangıcıyla tamamlanıyor.",
+    ],
+  },
   {
     version: "1.14.0",
     date: "02.12.2026",
