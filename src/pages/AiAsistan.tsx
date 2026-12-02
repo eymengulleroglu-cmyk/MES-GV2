@@ -1,13 +1,35 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Bot, CheckCircle2, Database, Loader2, Send, ShieldCheck, Sparkles, Workflow } from "lucide-react";
+import { Link } from "react-router-dom";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowUpRight,
+  BookOpen,
+  Bot,
+  CheckCircle2,
+  Copy,
+  Database,
+  Eraser,
+  Gauge,
+  Loader2,
+  PackageX,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Timer,
+  Workflow,
+} from "lucide-react";
 import {
   askAi,
+  getAiSnapshot,
   getAiStatus,
   sendAutomation,
   type AiMode,
+  type AiSnapshot,
   type AiSource,
   type AiStatus,
 } from "../data/ai";
+import { subscribeSim } from "../data/simulation";
 
 interface ChatMessage {
   id: number;
@@ -15,21 +37,101 @@ interface ChatMessage {
   text: string;
   sources?: AiSource[];
   mode?: AiMode;
+  followUps?: string[];
   error?: boolean;
 }
 
-const EXAMPLES = [
-  "En çok duruş hangi makinede?",
-  "Fire nedenleri neler?",
-  "Gecikmiş iş emirleri var mı?",
-  "Hammadde stokları yeterli mi?",
-  "OEE durumu nasıl?",
-  "Kalite ölçümlerinde sorun var mı?",
+interface ExampleGroup {
+  category: string;
+  questions: string[];
+}
+
+const EXAMPLE_GROUPS: ExampleGroup[] = [
+  {
+    category: "Genel",
+    questions: [
+      "Genel durum özeti ver",
+      "Neler sorabilirim?",
+      "En çok duruş hangi makinede?",
+    ],
+  },
+  {
+    category: "Üretim",
+    questions: [
+      "Gecikmiş iş emirleri var mı?",
+      "Üretim tamamlanma oranı ne?",
+      "Hangi iş emirleri üretimde?",
+    ],
+  },
+  {
+    category: "Makine",
+    questions: [
+      "Makine durumları nasıl?",
+      "OEE durumu nasıl?",
+      "Bakım planları neler?",
+      "Açık duruş var mı?",
+    ],
+  },
+  {
+    category: "Kalite",
+    questions: [
+      "Fire nedenleri neler?",
+      "Kalite ölçümlerinde sorun var mı?",
+      "SPC durumunda sapma var mı?",
+    ],
+  },
+  {
+    category: "Stok",
+    questions: [
+      "Hammadde stokları yeterli mi?",
+      "Kritik stok var mı?",
+      "Stok hareketleri neler?",
+    ],
+  },
+  {
+    category: "İzlenebilirlik",
+    questions: [
+      "LOT-261124-001 hangi iş emrinde?",
+      "Seri no durumları neler?",
+    ],
+  },
+  {
+    category: "Yapay Zeka",
+    questions: [
+      "RAG nedir?",
+      "LLM nedir?",
+      "n8n ne yapar?",
+    ],
+  },
 ];
 
+const CATEGORIES = ["Tümü", ...EXAMPLE_GROUPS.map((g) => g.category)];
+
 const GREETING =
-  "Merhaba! Ben MES-G asistanıyım. Demo verilerinizdeki iş emirleri, duruşlar, fire, stok, OEE ve kalite kayıtlarını " +
-  "arayıp kaynak göstererek yanıtlarım. Aşağıdaki örneklerden birini seçebilir veya kendi sorunuzu yazabilirsiniz.";
+  "Merhaba! Ben MES-G asistanıyım. Demo verilerinizdeki iş emirleri, duruşlar, fire, stok, OEE, kalite ve " +
+  "izlenebilirlik kayıtlarını arayıp kaynak göstererek yanıtlarım. Takip soruları sorabilir, yanıtları " +
+  "kopyalayabilir ve kaynaklardan ilgili modüle geçebilirsiniz.";
+
+const SNAPSHOT_CARDS: {
+  key: keyof AiSnapshot;
+  label: string;
+  suffix?: string;
+  icon: typeof Activity;
+  alert?: boolean;
+}[] = [
+  { key: "activeOrders", label: "Aktif iş emri", icon: Activity },
+  { key: "lateOrders", label: "Gecikmiş", icon: AlertTriangle, alert: true },
+  { key: "totalDowntimeMin", label: "Duruş", suffix: "dk", icon: Timer },
+  { key: "totalScrap", label: "Fire", suffix: "adet", icon: PackageX, alert: true },
+  { key: "avgOee", label: "Ort. OEE", suffix: "%", icon: Gauge },
+  { key: "openAlarms", label: "Açık alarm", icon: AlertTriangle, alert: true },
+  { key: "knowledgeDocs", label: "Bilgi tabanı", suffix: "belge", icon: BookOpen },
+];
+
+function snapshotValue(snapshot: AiSnapshot, key: keyof AiSnapshot): string {
+  const value = snapshot[key];
+  return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(value);
+}
 
 export default function AiAsistan() {
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -38,8 +140,11 @@ export default function AiAsistan() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<AiStatus>({ llm: false, automation: false });
+  const [snapshot, setSnapshot] = useState<AiSnapshot>(() => getAiSnapshot());
+  const [category, setCategory] = useState("Tümü");
   const [automationBusy, setAutomationBusy] = useState(false);
   const [automationNote, setAutomationNote] = useState("");
+  const [copiedId, setCopiedId] = useState<number | null>(null);
   const nextId = useRef(1);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -53,20 +158,33 @@ export default function AiAsistan() {
     };
   }, []);
 
+  // Demo verisi simülasyonla değiştikçe özet kartları tazelenir.
+  useEffect(() => subscribeSim(() => setSnapshot(getAiSnapshot())), []);
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
   }, [messages, busy]);
 
+  const examples =
+    category === "Tümü"
+      ? EXAMPLE_GROUPS.flatMap((g) => g.questions)
+      : (EXAMPLE_GROUPS.find((g) => g.category === category)?.questions ?? []);
+
   const ask = async (raw?: string) => {
     const question = (raw ?? input).trim();
     if (!question || busy) return;
+
+    const history = messages
+      .slice(1)
+      .slice(-6)
+      .map((m) => ({ role: m.role, text: m.text }));
 
     setInput("");
     setMessages((prev) => [...prev, { id: nextId.current++, role: "user", text: question }]);
     setBusy(true);
 
     try {
-      const result = await askAi(question);
+      const result = await askAi(question, history);
       setMessages((prev) => [
         ...prev,
         {
@@ -75,8 +193,10 @@ export default function AiAsistan() {
           text: result.answer,
           sources: result.sources,
           mode: result.mode,
+          followUps: result.followUps.filter((f) => f !== question),
         },
       ]);
+      setSnapshot(getAiSnapshot());
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -91,6 +211,37 @@ export default function AiAsistan() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const copyAnswer = async (message: ChatMessage) => {
+    const writeWithFallback = () => {
+      const area = document.createElement("textarea");
+      area.value = message.text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(area);
+      return ok;
+    };
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(message.text);
+        setCopiedId(message.id);
+        return;
+      }
+    } catch {
+      // Pano izni yoksa aşağıdaki sessiz kopyalamaya düşülür.
+    }
+    setCopiedId(writeWithFallback() ? message.id : null);
+  };
+
+  const clearChat = () => {
+    setMessages([{ id: 0, role: "assistant", text: GREETING, mode: "local" }]);
+    nextId.current = 1;
+    setCopiedId(null);
   };
 
   const testAutomation = async () => {
@@ -138,14 +289,54 @@ export default function AiAsistan() {
             className="px-2 py-1 rounded-full font-semibold"
             style={{ backgroundColor: "color-mix(in srgb, var(--accent) 14%, transparent)", color: "var(--accent)" }}
           >
+            {snapshot.knowledgeDocs} bilgi belgesi
+          </span>
+          <span
+            className="px-2 py-1 rounded-full font-semibold"
+            style={{ backgroundColor: "color-mix(in srgb, var(--accent) 14%, transparent)", color: "var(--accent)" }}
+          >
             Demo verisi
           </span>
         </div>
       </div>
 
+      <section aria-label="Canlı özet" className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-2">
+        {SNAPSHOT_CARDS.map((card) => {
+          const Icon = card.icon;
+          const active = card.alert && Number(snapshot[card.key]) > 0;
+          return (
+            <div key={card.key} className="card p-3">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                <Icon size={13} style={{ color: active ? "var(--danger)" : "var(--accent)" }} />
+                {card.label}
+              </div>
+              <div className="text-lg font-bold mt-0.5" style={{ color: active ? "var(--danger)" : undefined }}>
+                {snapshotValue(snapshot, card.key)}
+                {card.suffix && <span className="text-xs font-normal text-muted ml-1">{card.suffix}</span>}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
       <div className="grid lg:grid-cols-[1fr_310px] gap-4 items-start">
         <section className="card flex flex-col min-h-[520px]" aria-label="Yapay zeka sohbeti">
-          <div className="flex-1 p-4 space-y-3 overflow-auto max-h-[58vh]" aria-live="polite">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 border-b" style={{ borderColor: "var(--border)" }}>
+            <span className="text-xs text-muted flex items-center gap-1.5">
+              <Bot size={14} /> Sohbet · {messages.filter((m) => m.role === "user").length} soru
+            </span>
+            <button
+              type="button"
+              className="btn-ghost !px-2 !py-1 text-xs"
+              onClick={clearChat}
+              disabled={busy || messages.length <= 1}
+              aria-label="Sohbeti temizle"
+            >
+              <Eraser size={14} /> Sohbeti temizle
+            </button>
+          </div>
+
+          <div className="flex-1 p-4 space-y-3 overflow-auto max-h-[54vh]" aria-live="polite">
             {messages.map((m) => (
               <article
                 key={m.id}
@@ -166,24 +357,62 @@ export default function AiAsistan() {
                     <div className="flex items-center gap-1.5 text-[11px] font-semibold mb-1" style={{ color: "var(--text-muted)" }}>
                       <Bot size={13} />
                       {m.mode === "llm" ? "LLM yanıtı" : "Yerel RAG yanıtı"}
+                      <button
+                        type="button"
+                        className="ml-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:opacity-80"
+                        style={{ color: "var(--accent)" }}
+                        onClick={() => void copyAnswer(m)}
+                        aria-label="Yanıtı kopyala"
+                      >
+                        {copiedId === m.id ? <CheckCircle2 size={13} /> : <Copy size={13} />}
+                        {copiedId === m.id ? "Kopyalandı" : "Kopyala"}
+                      </button>
                     </div>
                   )}
                   <div className="whitespace-pre-wrap leading-relaxed">{m.text}</div>
 
                   {m.sources && m.sources.length > 0 && (
-                    <details className="mt-2 text-xs">
+                    <details className="mt-2 text-xs" open={m.sources.length <= 3}>
                       <summary className="cursor-pointer" style={{ color: "var(--accent)" }}>
                         Kaynaklar ({m.sources.length})
                       </summary>
                       <ul className="mt-1.5 space-y-1">
                         {m.sources.map((s) => (
                           <li key={s.id} className="leading-snug">
-                            <span className="font-semibold">{s.title}</span>
+                            {s.module ? (
+                              <Link
+                                to={`/modul/${s.module}`}
+                                className="font-semibold inline-flex items-center gap-0.5 hover:underline"
+                                style={{ color: "var(--accent)" }}
+                              >
+                                {s.title}
+                                <ArrowUpRight size={11} />
+                              </Link>
+                            ) : (
+                              <span className="font-semibold">{s.title}</span>
+                            )}
                             <span className="text-muted"> — {s.detail}</span>
                           </li>
                         ))}
                       </ul>
                     </details>
+                  )}
+
+                  {m.role === "assistant" && m.followUps && m.followUps.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <span className="text-[11px] text-muted self-center">Takip:</span>
+                      {m.followUps.map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          className="btn-ghost !px-2 !py-0.5 text-[11px]"
+                          onClick={() => void ask(q)}
+                          disabled={busy}
+                        >
+                          {q}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               </article>
@@ -229,9 +458,9 @@ export default function AiAsistan() {
             </h2>
             <ol className="list-decimal pl-5 text-xs text-muted space-y-1">
               <li>Soru, demo verileri ve bilgi tabanında aranır (RAG).</li>
-              <li>En ilgili 6–8 kayıt bağlam olarak seçilir.</li>
-              <li>LLM varsa yanıtı yazar; yoksa yerel özet üretilir.</li>
-              <li>Yanıtın altında kullanılan kaynaklar listelenir.</li>
+              <li>Eş anlamlılar genişletilir; en ilgili 6–8 kayıt seçilir.</li>
+              <li>LLM varsa geçmişle birlikte yanıtı yazar; yoksa yerel özet üretilir.</li>
+              <li>Yanıtın altında kaynaklar ve takip soruları gösterilir.</li>
             </ol>
             <p className="text-[11px] text-muted flex items-start gap-1.5 pt-1">
               <ShieldCheck size={13} className="shrink-0 mt-0.5" style={{ color: "var(--success)" }} />
@@ -243,8 +472,31 @@ export default function AiAsistan() {
             <h2 className="font-semibold text-sm flex items-center gap-2">
               <Sparkles size={16} style={{ color: "var(--accent)" }} /> Örnek sorular
             </h2>
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Soru kategorileri">
+              {CATEGORIES.map((c) => {
+                const active = c === category;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                    style={{
+                      backgroundColor: active
+                        ? "color-mix(in srgb, var(--accent) 18%, transparent)"
+                        : "var(--surface-2)",
+                      color: active ? "var(--accent)" : "var(--text-muted)",
+                      border: "1px solid var(--border)",
+                    }}
+                    aria-pressed={active}
+                    onClick={() => setCategory(c)}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+            </div>
             <div className="flex flex-wrap gap-1.5">
-              {EXAMPLES.map((q) => (
+              {examples.map((q) => (
                 <button
                   key={q}
                   type="button"

@@ -54,13 +54,20 @@ Yeni **Yapay Zeka → AI Asistan** sayfası, demo verilerinizde arama yapıp
 
 | Katman | Gerekli mi? | Ne yapar? |
 | --- | --- | --- |
-| Yerel RAG | Her zaman açık | Duruş, fire, OEE, stok, kalite, geciken iş emri gibi soruları demo verisinde arar; kaynak listeler. |
-| LLM | İsteğe bağlı | Sunucuda `AI_API_KEY` varsa bulunan kayıtları doğal Türkçe yanıta çevirir. Yoksa yerel moda düşer. |
+| Yerel RAG | Her zaman açık | Duruş, fire, OEE, stok, kalite, geciken iş emri, bakım, SPC, izlenebilirlik ve alarm sorularını demo verisinde arar; kaynak listeler. |
+| LLM | İsteğe bağlı | Sunucuda `AI_API_KEY` varsa bulunan kayıtları ve son konuşma turlarını doğal Türkçe yanıta çevirir. Yoksa yerel moda düşer. |
 | n8n | İsteğe bağlı | Sunucuda `N8N_WEBHOOK_URL` varsa alarm/gecikme/rapor olaylarını otomasyona gönderir. |
 
 Kurulum gerekmez: anahtar tanımlamazsanız AI Asistan **Yerel RAG** olarak
 çalışır. Anahtarlar yalnızca sunucu ortam değişkenlerinde tutulur, tarayıcıya
 ve depoya konmaz.
+
+AI Asistan sayfasında canlı özet kartları (aktif/gecikmiş iş emri, duruş, fire,
+ortalama OEE, açık alarm, bilgi tabanı), kategori filtreli örnek sorular, yanıt
+altında takip soruları, ilgili modüle giden kaynak bağlantıları, yanıtı kopyalama
+ve sohbeti temizleme bulunur. Bilgi tabanı 34 Türkçe belgeden oluşur; eş anlamlı
+genişletme sayesinde "arıza" yazınca "duruş", "hurda" yazınca "fire" kayıtları da
+bulunur.
 
 ```env
 # Sunucu (opsiyonel)

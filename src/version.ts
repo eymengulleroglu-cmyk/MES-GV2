@@ -7,7 +7,7 @@
  *  - Büyük yeniden yazım -> ilk sayı artar  (1.2.0 -> 2.0.0)
  */
 
-export const APP_VERSION = "1.13.0";
+export const APP_VERSION = "1.14.0";
 
 export interface Release {
   version: string;
@@ -17,6 +17,20 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: "1.14.0",
+    date: "02.12.2026",
+    title: "AI Asistan Zenginleştirme: Daha Geniş Bilgi, Canlı Özet",
+    items: [
+      "Bilgi tabanı 34 belgeye çıkarıldı; OEE, duruş, fire, SPC, bakım, TPM/SMED, MTBF/MTTR, stok, izlenebilirlik, RAG, LLM ve n8n konuları kategorilere ayrıldı.",
+      "Türkçe eş anlamlı genişletme ve BM25 benzeri puanlama eklendi; 'arıza' yazınca 'duruş', 'hurda' yazınca 'fire' kayıtları da bulunur.",
+      "Yeni soru türleri: genel durum özeti, makine durumları, bakım planları, SPC, lot/seri izlenebilirliği, kritik alarmlar ve yardım.",
+      "Her yanıtın altında takip soruları ve ilgili modüle giden kaynak bağlantıları gösterilir.",
+      "AI Asistan üstüne canlı özet kartları eklendi: aktif/gecikmiş iş emri, duruş, fire, ortalama OEE, açık alarm ve bilgi tabanı sayısı.",
+      "Örnek sorular kategori filtresiyle (Genel, Üretim, Makine, Kalite, Stok, İzlenebilirlik, Yapay Zeka) sunulur.",
+      "Yanıtı kopyalama ve sohbeti temizleme eklendi; LLM bağlıysa son konuşma turları bağlam olarak gönderilir.",
+    ],
+  },
   {
     version: "1.13.0",
     date: "02.12.2026",

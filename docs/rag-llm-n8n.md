@@ -39,15 +39,33 @@ kurumun kendi kayıtlarına dayanır ve **kaynak gösterebilir**.
 - Modül satırları (iş merkezleri, kalite ölçümleri, stok, OEE, bakım, arıza/fire nedenleri…)
 - İş emirleri
 - Duruş ve fire kayıtları
-- `src/data/aiKnowledge.ts` içindeki kısa bilgi tabanı (OEE, SPC, duruş, fire, lot, RAG, LLM, n8n tanımları)
+- Açık alarmlar
+- `src/data/aiKnowledge.ts` içindeki **34 belgelik** bilgi tabanı (OEE, SPC, duruş, fire, lot, bakım, TPM/SMED, MTBF/MTTR, RAG, LLM, n8n tanımları)
 
 Arama için **BM25 benzeri** bir puanlama kullanılır: kelime sıklığı, belgenin
 uzunluğu ve kelimenin tüm belgelerde ne kadar nadir olduğu birlikte değerlendirilir.
 Türkçe karakterler sadeleştirilir (`ı → i`, `ş → s`, `ğ → g` …), böylece
-"duruş" ve "durus" aynı sonucu verir.
+"duruş" ve "durus" aynı sonucu verir. Ek olarak **eş anlamlı grupları** vardır:
+"arıza" yazınca "duruş", "hurda" yazınca "fire", "verim" yazınca "OEE" kayıtları
+da aranır.
 
 Ardından en ilgili **6–8 kayıt** seçilir ve yanıtın altında **Kaynaklar**
-başlığıyla listelenir. Kullanıcı "bu bilgi nereden geldi?" diye görebilir.
+başlığıyla listelenir. Kaynağın bir modülü varsa başlık doğrudan o modüle
+(`/modul/...`) bağlanır. Kullanıcı "bu bilgi nereden geldi?" diye görebilir.
+
+### Hangi sorular destekleniyor?
+- **Genel:** "Genel durum özeti ver", "Neler sorabilirim?"
+- **Üretim:** "Gecikmiş iş emirleri var mı?", "Üretim tamamlanma oranı ne?"
+- **Makine:** "Makine durumları nasıl?", "Bakım planları neler?", "Açık duruş var mı?"
+- **Kalite:** "Fire nedenleri neler?", "SPC durumunda sapma var mı?"
+- **Stok:** "Hammadde stokları yeterli mi?", "Kritik stok var mı?"
+- **İzlenebilirlik:** "LOT-261124-001 hangi iş emrinde?", "Seri no durumları neler?"
+- **Alarm:** "Kritik alarm var mı?"
+- **Yapay zeka:** "RAG nedir?", "LLM nedir?", "n8n ne yapar?"
+
+Her yanıtın altında **takip soruları** önerilir; tıklayınca aynı sohbette devam
+edilir. Arayüzde ayrıca canlı özet kartları ve kategori filtreli örnek sorular
+bulunur.
 
 ### Neden anahtarsız çalışıyor?
 Arama tamamen tarayıcıda, mevcut demo verisiyle yapılır. Bu yüzden:
@@ -104,14 +122,14 @@ Tarayıcı                Sunucu                     LLM sağlayıcı
 ```
 
 - API anahtarı yalnızca sunucuda (`process.env.AI_API_KEY`) durur.
-- Tarayıcı yalnızca **soruyu ve RAG kaynaklarını** gönderir.
+- Tarayıcı yalnızca **soruyu, RAG kaynaklarını ve son konuşma turlarını** gönderir.
 - `/api/ai/status` anahtarı **döndürmez**, sadece "bağlı mı?" bilgisini verir.
 - Anahtar yoksa `/api/ai/chat` **501** döner; arayüz sessizce yerel RAG'e düşer.
 - Sağlayıcı hata verirse **502** döner; yine yerel moda düşülür.
 
 ### Güvenlik ve sınırlar
-- İstek gövdesi Zod ile doğrulanır (soru en fazla 1000 karakter, en fazla 12 kaynak).
-- Bağlam toplamı ~12.000 karakterle sınırlanır.
+- İstek gövdesi Zod ile doğrulanır (soru en fazla 1000 karakter, en fazla 12 kaynak, en fazla 6 geçmiş mesajı).
+- Bağlam toplamı ~12.000 karakterle sınırlanır; geçmiş mesajlar 1200 karakterde kesilir.
 - İstek 30 saniyede zaman aşımına uğrar.
 - Rate limit: dakikada 30 istek.
 - Sistem isteminde modelin **yalnızca bağlamı kullanması**, bağlamda olmayan
@@ -201,9 +219,9 @@ Bu yüzden çağrı **sunucu üzerinden** yapılır; adres ve anahtar gizli kal�
 
 | Dosya | Görev |
 | --- | --- |
-| `src/data/aiKnowledge.ts` | RAG bilgi tabanı (kısa tanımlar) |
-| `src/data/ai.ts` | Retrieval, yerel yanıt, LLM/n8n istemcisi |
-| `src/pages/AiAsistan.tsx` | Sohbet arayüzü, kaynak listesi, durum rozetleri |
+| `src/data/aiKnowledge.ts` | RAG bilgi tabanı (34 kategorili belge) |
+| `src/data/ai.ts` | Retrieval, eş anlamlı arama, yerel yanıtlar, özet kartları, LLM/n8n istemcisi |
+| `src/pages/AiAsistan.tsx` | Sohbet arayüzü, canlı özet kartları, kategori filtresi, takip soruları, kaynak bağlantıları |
 | `server/src/routes/ai.ts` | `/api/ai/status`, `/api/ai/chat` (LLM proxy) |
 | `server/src/routes/automation.ts` | `/api/automation/status`, `/api/automation/notify` (n8n proxy) |
 | `server/src/index.ts` | Rotaların ve rate limitlerin bağlanması |
