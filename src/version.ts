@@ -7,7 +7,7 @@
  *  - Büyük yeniden yazım -> ilk sayı artar  (1.2.0 -> 2.0.0)
  */
 
-export const APP_VERSION = "1.16.0";
+export const APP_VERSION = "1.16.1";
 
 export interface Release {
   version: string;
@@ -17,6 +17,15 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: "1.16.1",
+    date: "03.12.2026",
+    title: "Masaüstü Kısayol Simgesi",
+    items: [
+      "Masaüstündeki MES-G kısayolunun simgesi uygulamanın MES-G logosuyla değiştirildi.",
+      "MES-G Başlat kısayolu eklendi; uygulama artık logo simgesiyle tek tıkla başlatılabiliyor.",
+    ],
+  },
   {
     version: "1.16.0",
     date: "02.12.2026",
